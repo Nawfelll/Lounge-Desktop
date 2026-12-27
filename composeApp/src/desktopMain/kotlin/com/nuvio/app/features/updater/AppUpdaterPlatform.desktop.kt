@@ -54,7 +54,7 @@ actual object AppUpdaterPlatform {
 
     actual val releaseSource: AppUpdateReleaseSource = AppUpdateReleaseSource(
         owner = "Nawfelll",
-        repo = "Nawflix-Desktop",
+        repo = "Lounge-Desktop",
         channelBranch = null,
         includePrereleases = true,
         userAgent = "NawflixDesktop",

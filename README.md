@@ -2,7 +2,7 @@
 
 <h1 align="center">Ton cinéma chez toi. Tes amis à une pause près.</h1>
 
-<p align="center"><a href="https://nawflix-duo.awflix--uo.workers.dev/site/">Découvrir Lounge</a>　·　<a href="CHANGELOG-3.0.0.md">Les nouveautés de la V3</a>　·　<a href="https://github.com/Nawfelll/Nawflix-TV">Version Android TV</a></p>
+<p align="center"><a href="https://nawflix-duo.awflix--uo.workers.dev/site/">Découvrir Lounge</a>　·　<a href="CHANGELOG-3.0.0.md">Les nouveautés de la V3</a>　·　<a href="https://github.com/Nawfelll/Lounge-TV">Version Android TV</a></p>
 
 **Nawflix devient Lounge.** Prépare une soirée avec tes amis, retrouve tes films sur grand écran et regarde le même épisode à distance avec Lounge Together. Une application libre et gratuite pour Windows x64, développée par Nawfel.
 
@@ -10,8 +10,8 @@
 
 | Sur ton PC | Fichier à lancer |
 | --- | --- |
-| Première installation | **[Installer Lounge 3.0.0](https://github.com/Nawfelll/Nawflix-Desktop/releases/download/v3.0.0/Lounge-Installation-3.0.0-Windows-x64.exe)** |
-| Nawflix ou Lounge est déjà installé | **[Mettre à jour vers Lounge 3.0.0](https://github.com/Nawfelll/Nawflix-Desktop/releases/download/v3.0.0/Lounge-MAJ-3.0.0-Windows-x64.exe)** |
+| Première installation | **[Installer Lounge 3.0.0](https://github.com/Nawfelll/Lounge-Desktop/releases/download/v3.0.0/Lounge-Installation-3.0.0-Windows-x64.exe)** |
+| Nawflix ou Lounge est déjà installé | **[Mettre à jour vers Lounge 3.0.0](https://github.com/Nawfelll/Lounge-Desktop/releases/download/v3.0.0/Lounge-MAJ-3.0.0-Windows-x64.exe)** |
 
 Choisis un seul fichier. Les deux EXE contiennent la même application. Moka accompagne l’installation et la mise à jour. Windows peut afficher un avertissement, les fichiers ne sont pas signés.
 
