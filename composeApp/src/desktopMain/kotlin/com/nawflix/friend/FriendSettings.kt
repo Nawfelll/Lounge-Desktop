@@ -154,10 +154,7 @@ internal fun ConfirmActions(label:String,cancel:()->Unit,confirm:()->Unit){
 
 @Composable
 internal fun SocialPreferences(account:String, valid:()->Boolean, load:(String)->String?,save:(String,String)->Unit){
-    var expanded by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-        QuietAction("Lounge",com.nuvio.app.nawflix.LoungeSeat,expanded){expanded=!expanded}
-        if(!expanded)return@Column
         val storage=friendStore(account)
         val scope=rememberCoroutineScope()
         var access by remember{mutableStateOf(FriendAccess.read(load(storage)))}

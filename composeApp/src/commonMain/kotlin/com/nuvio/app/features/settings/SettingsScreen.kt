@@ -104,6 +104,8 @@ import com.nuvio.app.features.party.PartyRepository
 import com.nuvio.app.features.p2p.P2pSettingsRepository
 import com.nuvio.app.isIos
 import nuvio.composeapp.generated.resources.Res
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Language
 import nuvio.composeapp.generated.resources.compose_settings_page_root
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -959,6 +961,25 @@ private fun TabletSettingsScreen(
                 if (!Glass.on) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Spacer(modifier = Modifier.height(10.dp))
+                if (isDesktop) {
+                    var choosingLanguage by remember { mutableStateOf(false) }
+                    val currentLanguage = if (selectedAppLanguage == AppLanguage.DEVICE)
+                        stringResource(selectedAppLanguage.labelRes) else selectedAppLanguage.nativeLabel
+                    SettingsSidebarItem(
+                        label = currentLanguage,
+                        icon = Icons.Rounded.Language,
+                        selected = choosingLanguage,
+                        onClick = { choosingLanguage = true },
+                    )
+                    if (choosingLanguage) {
+                        AppearanceLanguageBottomSheet(
+                            selectedLanguage = selectedAppLanguage,
+                            onLanguageSelected = { choosingLanguage = false; onAppLanguageSelected(it) },
+                            onDismiss = { choosingLanguage = false },
+                        )
+                    }
+                    HorizontalDivider(Modifier.padding(horizontal = 18.dp, vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                }
                 menuCategories.forEach { category ->
                     SettingsSidebarItem(
                         label = stringResource(category.menuLabelRes),

@@ -74,6 +74,7 @@ import nuvio.composeapp.generated.resources.party_join_description
 import nuvio.composeapp.generated.resources.party_join_title
 import nuvio.composeapp.generated.resources.party_joined_title
 import nuvio.composeapp.generated.resources.party_seats
+import nuvio.composeapp.generated.resources.party_capacity
 import nuvio.composeapp.generated.resources.party_title
 import nuvio.composeapp.generated.resources.party_watch_with_party
 import org.jetbrains.compose.resources.stringResource
@@ -374,10 +375,22 @@ private fun JoinContent(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    SeatsHero(
-                        size = 72.dp,
-                        ringColor = tokens.colors.background,
-                        modifier = Modifier.padding(vertical = 12.dp),
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(132.dp).background(
+                            androidx.compose.ui.graphics.Brush.radialGradient(
+                                listOf(androidx.compose.ui.graphics.Color(0x33FFD1E2), androidx.compose.ui.graphics.Color.Transparent),
+                                radius = with(androidx.compose.ui.platform.LocalDensity.current) { 180.dp.toPx() }
+                            )
+                        ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        com.nuvio.app.nawflix.MokaProjector(Modifier.widthIn(max = 224.dp).fillMaxWidth().height(112.dp))
+                    }
+                    Text(
+                        text = stringResource(Res.string.party_capacity),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
                     )
                     Text(
                         text = stringResource(Res.string.party_join_title),
@@ -440,7 +453,6 @@ private fun JoinContent(
                 .fillMaxWidth()
                 .height(52.dp),
         )
-        ExperimentalNote(textAlign = TextAlign.Center)
         AnimatedVisibility(
             visible = preview == null,
             enter = fadeIn(tween(180)),

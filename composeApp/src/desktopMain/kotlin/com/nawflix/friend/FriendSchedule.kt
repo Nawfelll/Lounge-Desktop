@@ -360,19 +360,8 @@ internal fun Agenda(info:JsonObject,client:FriendClient,revision:Long,room:Strin
     }
     val ticketMode=value.flag("tickets")
     val admitted=!ticketMode || value.str("torn").isNotBlank()
-    if(ticketMode && yes){
-        Ticket(value)
-        Admission(value,busy){act("tear"){put("starts",time)}}
-    }else{
-        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
-            TitleArt(value.str("film"),value.str("imdb"),92)
-            Column(Modifier.weight(1f)){
-                Label(value.str("film"),22,Color.White,true)
-                Label(eventTime(value),16,pink)
-                Label("Séance de "+value.str("host"),14)
-            }
-        }
-    }
+    Ticket(value)
+    if(ticketMode && yes) Admission(value,busy){act("tear"){put("starts",time)}}
     if(admitted && mine && room.isNotEmpty() && time<=System.currentTimeMillis()+3600000L)
         Button("Inviter les présents dans ma séance Together"){act("screen-room"){put("room",room)}}
     else if(admitted && !mine && yes && value.str("room").isNotBlank())

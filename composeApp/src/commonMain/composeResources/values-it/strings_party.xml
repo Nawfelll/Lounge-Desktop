@@ -83,4 +83,5 @@
     <string name="party_chat_new_messages">Nuovi messaggi</string>
     <string name="party_companion_chatting_as">Stai scrivendo come %1$s</string>
     <string name="party_companion_seat_left">Il tuo altro dispositivo ha lasciato la Lounge Together.</string>
+    <string name="party_capacity">Fino a 10 persone</string>
 </resources>

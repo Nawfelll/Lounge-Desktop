@@ -185,7 +185,7 @@ private data class AppLanguageSheetOption(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AppearanceLanguageBottomSheet(
+internal fun AppearanceLanguageBottomSheet(
     selectedLanguage: AppLanguage,
     onLanguageSelected: (AppLanguage) -> Unit,
     onDismiss: () -> Unit,
@@ -193,7 +193,14 @@ private fun AppearanceLanguageBottomSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val coroutineScope = rememberCoroutineScope()
     val options = remember {
-        AppLanguage.entries.map { language ->
+        AppLanguage.entries.sortedBy {
+            if (!com.nuvio.app.isDesktop) it.ordinal else when (it) {
+                AppLanguage.DEVICE -> 0
+                AppLanguage.FRENCH -> 1
+                AppLanguage.ENGLISH -> 2
+                else -> 3
+            }
+        }.map { language ->
             AppLanguageSheetOption(
                 language = language,
                 labelRes = language.labelRes,
@@ -226,7 +233,11 @@ private fun AppearanceLanguageBottomSheet(
 
             items(options) { option ->
                 NuvioBottomSheetActionRow(
-                    title = stringResource(option.labelRes),
+                    title = if (com.nuvio.app.isDesktop && option.language != AppLanguage.DEVICE) {
+                        val translated = stringResource(option.labelRes)
+                        val native = option.language.nativeLabel
+                        if (native.equals(translated, ignoreCase = true)) native else "$native · $translated"
+                    } else stringResource(option.labelRes),
                     selected = option.language == selectedLanguage,
                     onClick = {
                         onLanguageSelected(option.language)

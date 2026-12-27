@@ -64,6 +64,37 @@ enum class AppLanguage(
     VIETNAMESE("vi", Res.string.lang_vietnamese),
     ;
 
+    val nativeLabel: String
+        get() = when (this) {
+            DEVICE -> ""
+            ARABIC -> "العربية"
+            BENGALI -> "বাংলা"
+            BULGARIAN -> "Български"
+            CROATIAN -> "Hrvatski"
+            CZECH -> "Čeština"
+            ENGLISH -> "English"
+            FRENCH -> "Français"
+            GERMAN -> "Deutsch"
+            GREEK -> "Ελληνικά"
+            HEBREW -> "עברית"
+            HUNGARIAN -> "Magyar"
+            INDONESIAN -> "Bahasa Indonesia"
+            ITALIAN -> "Italiano"
+            POLISH -> "Polski"
+            PORTUGUESE_BRAZIL -> "Português (Brasil)"
+            PORTUGUESE -> "Português (Portugal)"
+            ROMANIAN -> "Română"
+            RUSSIAN -> "Русский"
+            SLOVAK -> "Slovenčina"
+            SPANISH -> "Español"
+            TURKISH -> "Türkçe"
+            URDU -> "اردو"
+            NORWEGIAN -> "Norsk bokmål"
+            DUTCH -> "Nederlands"
+            JAPANESE -> "日本語"
+            VIETNAMESE -> "Tiếng Việt"
+        }
+
     fun isRightToLeft(): Boolean {
         val languageCode = if (this == DEVICE) DeviceLanguagePreferences.preferredLanguageCodes().firstOrNull() else code
         return languageCode?.substringBefore('-') in setOf(ARABIC.code, HEBREW.code, URDU.code)

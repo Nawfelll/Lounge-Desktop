@@ -84,4 +84,5 @@
     <string name="party_chat_new_messages">Mensajes nuevos</string>
     <string name="party_companion_chatting_as">Chateando como %1$s</string>
     <string name="party_companion_seat_left">Tu otro dispositivo ha salido de la sesión para ver en grupo.</string>
+    <string name="party_capacity">Hasta 10 personas</string>
 </resources>

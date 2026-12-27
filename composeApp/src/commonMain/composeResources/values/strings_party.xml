@@ -39,7 +39,7 @@
     <string name="party_removed">You were removed from the Lounge Together</string>
     <string name="party_ended">The Lounge Together has ended</string>
     <string name="party_media_changed">The party is now watching %1$s</string>
-    <string name="party_join_title">Join a Lounge Together</string>
+    <string name="party_join_title">Join a session</string>
     <string name="party_join_description">Enter the 6-character code your friend shared.</string>
     <string name="party_join_action">Join</string>
     <string name="party_error_not_found">No Lounge Together found with that code.</string>
@@ -83,4 +83,5 @@
     <string name="party_chat_new_messages">New messages</string>
     <string name="party_companion_chatting_as">Chatting as %1$s</string>
     <string name="party_companion_seat_left">Your other device left the Lounge Together.</string>
+    <string name="party_capacity">Up to 10 people</string>
 </resources>

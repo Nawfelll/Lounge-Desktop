@@ -873,7 +873,6 @@ const loungeActions = (person,party) => {
   if (person.status==="invited") {
     if (!party.active && ready) add("join","Rejoindre",true);
     else buttons.appendChild(partyElement("span","lounge-hint",party.active?"Quitte ta séance pour rejoindre":"Connexion requise"));
-    add("decline","Refuser");
   } else if (person.status==="request") {
     if(canHost && ready) add("accept","Accepter",true);
     else buttons.appendChild(partyElement("span","lounge-hint",!ready?"Connexion requise":"Réservé à l’hôte"));
@@ -914,7 +913,7 @@ const buildLounge = party => {
   return section;
 };
 const renderLounge = party => {
-  const pending=loungeContacts(party).filter(loungePending);
+  const pending=loungeContacts(party).filter(person => loungePending(person) && (person.status !== "invited" || (!party.active && !party.busy)));
   partyButton.classList.toggle("lounge-new",!!pending.length);
   const p=pending[0];
   const key=JSON.stringify([p,party.active,party.isHost,party.synced,party.canStart]);

@@ -84,4 +84,5 @@
     <string name="party_chat_new_messages">رسائل جديدة</string>
     <string name="party_companion_chatting_as">الدردشة باسم %1$s</string>
     <string name="party_companion_seat_left">غادر جهازك الآخر حفلة المشاهدة.</string>
+    <string name="party_capacity">حتى 10 أشخاص</string>
 </resources>

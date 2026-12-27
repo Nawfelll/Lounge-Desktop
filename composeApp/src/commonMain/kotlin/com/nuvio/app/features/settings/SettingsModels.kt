@@ -74,6 +74,7 @@ internal enum class SettingsCategory(
     val icon: ImageVector,
 ) {
     You(Res.string.settings_group_you, Icons.Default.Person),
+    Lounge(Res.string.settings_group_lounge, com.nuvio.app.nawflix.LoungeSeat),
     Look(Res.string.settings_group_look, Icons.Default.Palette),
     Watch(Res.string.settings_group_watch, Icons.Rounded.PlayArrow),
     Services(Res.string.settings_group_services, Icons.Default.Link),
@@ -306,13 +307,14 @@ internal val menuCategories: List<SettingsCategory>
     get() = if (isDesktop) {
         listOf(
             SettingsCategory.You,
+            SettingsCategory.Lounge,
             SettingsCategory.Look,
             SettingsCategory.Watch,
             SettingsCategory.Letterboxd,
             SettingsCategory.System,
         )
     } else {
-        SettingsCategory.entries
+        SettingsCategory.entries.filterNot { it == SettingsCategory.Lounge }
     }
 
 /** The page "back" leads to: the everyday player pages open straight from the front page on the PC. */

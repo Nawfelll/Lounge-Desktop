@@ -3,6 +3,11 @@ package com.nuvio.app
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import com.nuvio.app.features.settings.AppLanguage
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -73,6 +78,10 @@ fun App(
     }
 }
 
+// Compose Desktop reads the JVM locale outside the snapshot system. Invalidate
+// the whole resource scope on language changes while preserving navigation state.
+private val LocalDesktopLanguage = staticCompositionLocalOf { AppLanguage.DEVICE }
+
 @Composable
 internal fun AppEnvironment(content: @Composable () -> Unit) {
     if (!platformProvidesImageLoader) {
@@ -112,7 +121,14 @@ internal fun AppEnvironment(content: @Composable () -> Unit) {
             customThemeColors = customThemeColors,
             desktopUiScale = desktopUiScaleForWindow(maxWidth.value, maxHeight.value),
         ) {
-            content()
+            if (isDesktop) {
+                val language by ThemeSettingsRepository.selectedAppLanguage.collectAsStateWithLifecycle()
+                CompositionLocalProvider(
+                    LocalDesktopLanguage provides language,
+                    LocalLayoutDirection provides if (language.isRightToLeft()) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                    content = content,
+                )
+            } else content()
         }
     }
 }

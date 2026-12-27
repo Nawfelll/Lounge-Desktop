@@ -84,4 +84,5 @@
     <string name="party_chat_new_messages">Yeni mesajlar</string>
     <string name="party_companion_chatting_as">%1$s olarak sohbet ediliyor</string>
     <string name="party_companion_seat_left">Diğer cihazınız izleme partisinden ayrıldı.</string>
+    <string name="party_capacity">En fazla 10 kişi</string>
 </resources>

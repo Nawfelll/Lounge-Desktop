@@ -706,7 +706,6 @@ class FriendAlphaTest {
             ui.setContent {Column(Modifier.verticalScroll(rememberScrollState())){
                 SocialPreferences(account,{true},{if(it==friendStore(account))saved else ""},{k,v->if(k==friendStore(account))saved=v})
             }}
-            click("Lounge")
             waitFor("Historique et notes")
             capture("settings")
             click("Historique et notes")

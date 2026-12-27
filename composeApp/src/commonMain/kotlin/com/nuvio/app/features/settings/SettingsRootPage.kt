@@ -36,7 +36,7 @@ internal fun LazyListScope.settingsRootContent(
         settingsFooterContent(isTablet = isTablet)
         return
     }
-    SettingsCategory.entries.filter { category == null || it == category }.forEach { group ->
+    menuCategories.filter { category == null || it == category }.forEach { group ->
         item(key = group.name) {
             SettingsGroup(isTablet = isTablet) {
                 when (group) {
@@ -45,6 +45,7 @@ internal fun LazyListScope.settingsRootContent(
                             com.nuvio.app.nawflix.LetterboxdSettings()
                         }
                     }
+                    SettingsCategory.Lounge -> com.nuvio.app.nawflix.Nawflix.platform.SocialPreferences()
                     SettingsCategory.You -> {
                         SettingsPageRow(
                             page = SettingsPage.Account,
@@ -52,10 +53,6 @@ internal fun LazyListScope.settingsRootContent(
                             isTablet = isTablet,
                             onPageClick = onPageClick,
                         )
-                        if (isDesktop) {
-                            SettingsGroupDivider(isTablet = isTablet)
-                            com.nuvio.app.nawflix.Nawflix.platform.SocialPreferences()
-                        }
                         if (onSwitchProfileClick != null) {
                             SettingsGroupDivider(isTablet = isTablet)
                             SettingsNavigationRow(
