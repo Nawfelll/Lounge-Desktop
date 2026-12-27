@@ -736,6 +736,12 @@ object WatchedRepository {
                 ?: nuvioItems.size
         }
 
+    internal fun cinemaEntries(profileId:Int):List<WatchedItem>{
+        ensureLoaded()
+        check(hasLoaded && currentProfileId==profileId)
+        return itemsStore.read{items,_,_,_->items.values.toList()}
+    }
+
     fun toggleWatched(item: WatchedItem) {
         ensureLoaded()
         val isMarked = isWatched(

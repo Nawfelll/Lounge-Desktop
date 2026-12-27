@@ -28,7 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
-import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Checklist
@@ -79,14 +78,17 @@ internal fun PlaylistsScreen(
     }.collectAsStateWithLifecycle()
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
     var creating by remember { mutableStateOf(false) }
-    var sending by remember { mutableStateOf(false) }
+    androidx.compose.runtime.DisposableEffect(Unit){
+        PlaylistRepository.listPage.value=true
+        onDispose{PlaylistRepository.listPage.value=false}
+    }
     val open = playlists.firstOrNull { it.id == openId }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.themePalette.background)) {
         val side = homeSectionHorizontalPaddingForWidth(maxWidth.value)
         val padding = PaddingValues(start = side, end = side, top = topPadding, bottom = 48.dp)
         if (open == null) {
-            Overview(playlists, padding, { openId = it }, { onPlay(it, false) }, { creating = true }, { sending = true })
+            Overview(playlists, padding, { openId = it }, { onPlay(it, false) }, { creating = true })
         } else {
             Detail(open, playlists, padding, { openId = null }, { openId = it }, onPlay, onTitleClick)
         }
@@ -98,7 +100,6 @@ internal fun PlaylistsScreen(
             creating = false
         }
     }
-    if (sending) SendDialog { sending = false }
 }
 
 @Composable
@@ -108,7 +109,6 @@ private fun Overview(
     onOpen: (String) -> Unit,
     onPlay: (String) -> Unit,
     onCreate: () -> Unit,
-    onSend: () -> Unit,
 ) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(300.dp),
@@ -121,6 +121,8 @@ private fun Overview(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)) {
                     Text("Playlists", color = Color.White, style = MaterialTheme.typography.displayLarge)
+                    val status by PlaylistRepository.cloudStatus.collectAsStateWithLifecycle()
+                    if(status.isNotBlank())Text(status,color=Muted,fontSize=14.sp)
                     Text(
                         "Lance une playlist : les épisodes s'enchaînent tout seuls, comme à la télé.",
                         color = Muted,
@@ -128,12 +130,6 @@ private fun Overview(
                     )
                 }
                 NawflixButton("Nouvelle playlist", onCreate, icon = Icons.Rounded.Add, primary = playlists.isEmpty())
-                NawflixButton(
-                    "Envoyer les playlists",
-                    onSend,
-                    icon = Icons.AutoMirrored.Rounded.Send,
-                    enabled = playlists.isNotEmpty(),
-                )
             }
         }
         if (playlists.isEmpty()) {
@@ -326,7 +322,7 @@ private fun Detail(
     }
     if (deleting) {
         Panel("Supprimer « ${playlist.name} » ?", { deleting = false }) {
-            Text("Les films et séries restent dans Nawflix, seule la playlist disparaît de ce PC.", color = Muted, fontSize = 14.sp)
+            Text("Les films et séries restent dans Lounge, seule la playlist disparaît de ce PC.", color = Muted, fontSize = 14.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 NawflixButton("Supprimer", {
                     deleting = false
@@ -418,45 +414,5 @@ private fun RoundIcon(
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, label, tint = if (quiet) Color.White else palette.onSecondary, modifier = Modifier.size(size * .55f))
-    }
-}
-
-/** Finds the projector on the Wi-Fi and gives it the playlists of this computer. */
-@Composable
-private fun SendDialog(onDismiss: () -> Unit) {
-    var attempt by remember { mutableStateOf(0) }
-    var step by remember { mutableStateOf(ProjectorStep.SEARCHING) }
-    var result by remember { mutableStateOf<ProjectorResult?>(null) }
-    LaunchedEffect(attempt) {
-        result = null
-        step = ProjectorStep.SEARCHING
-        result = Nawflix.platform.sendPlaylists(PlaylistRepository.export()) { step = it }
-    }
-    Panel("Envoyer les playlists", onDismiss) {
-        val current = result
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (current == null) CircularProgressIndicator(Modifier.size(24.dp), color = MaterialTheme.themePalette.secondary)
-            Text(
-                when (current) {
-                    null -> when (step) {
-                        ProjectorStep.SEARCHING -> "Je cherche ton téléviseur sur le Wi-Fi…"
-                        ProjectorStep.WAITING_FOR_APPROVAL -> "Téléviseur trouvé. Accepte ce PC sur l'écran du téléviseur."
-                        ProjectorStep.SENDING -> "Envoi en cours…"
-                    }
-                    is ProjectorResult.Sent -> "C'est fait : tes playlists sont sur ${current.device}."
-                    ProjectorResult.NotFound ->
-                        "Aucun téléviseur trouvé. Ouvre Nawflix dessus et vérifie qu'il est sur le même Wi-Fi que ce PC."
-                    ProjectorResult.Refused -> "Le téléviseur a refusé ce PC."
-                    ProjectorResult.Failed -> "Le téléviseur a été trouvé, mais l'envoi a échoué."
-                },
-                color = Color.White,
-                fontSize = 15.sp,
-                lineHeight = 22.sp,
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (current != null && current !is ProjectorResult.Sent) NawflixButton("Réessayer", { attempt++ }, primary = true)
-            NawflixButton(if (current is ProjectorResult.Sent) "Terminé" else "Fermer", onDismiss, cue = NawflixCue.BACK)
-        }
     }
 }

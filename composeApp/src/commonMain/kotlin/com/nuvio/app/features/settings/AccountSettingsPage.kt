@@ -66,12 +66,16 @@ private fun AccountSettingsBody(
 ) {
     val authState by AuthRepository.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    val platform=com.nuvio.app.nawflix.Nawflix.platform
+    val linked=platform.playbackLinked()
+    var saving by remember{mutableStateOf(false)}
+    var failed by remember{mutableStateOf<String?>(null)}
     var showSignOutConfirm by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var isDeletingAccount by remember { mutableStateOf(false) }
     var deleteErrorMessage by remember { mutableStateOf<String?>(null) }
     val deleteAccountFallbackMessage = stringResource(Res.string.auth_account_deletion_failed)
-    val canDeleteAccount = AppFeaturePolicy.accountDeletionEnabled && authState is AuthState.Authenticated
+    val canDeleteAccount = AppFeaturePolicy.accountDeletionEnabled && authState is AuthState.Authenticated && !(authState as AuthState.Authenticated).isAnonymous
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         NuvioSurfaceCard {
@@ -87,7 +91,7 @@ private fun AccountSettingsBody(
                 is AuthState.Authenticated -> {
                     AccountInfoRow(
                         label = stringResource(Res.string.settings_account_status),
-                        value = if (state.isAnonymous) {
+                        value = if(linked && state.isAnonymous) "Lounge • Google" else if (state.isAnonymous) {
                             stringResource(Res.string.settings_account_status_anonymous)
                         } else {
                             stringResource(Res.string.settings_account_status_signed_in)
@@ -112,6 +116,10 @@ private fun AccountSettingsBody(
             }
         }
 
+        if(linked){
+            Text(if(saving)"Vérification en cours…" else "Sauvegarde Lounge activée pour ce profil. Les autres profils se transfèrent séparément depuis Lounge.",color=MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        failed?.let{Text(it,color=MaterialTheme.colorScheme.error)}
         NuvioPrimaryButton(
             text = stringResource(Res.string.settings_account_sign_out),
             onClick = { showSignOutConfirm = true },
@@ -130,15 +138,26 @@ private fun AccountSettingsBody(
 
     NuvioStatusModal(
         title = stringResource(Res.string.settings_account_sign_out_confirm_title),
-        message = stringResource(Res.string.settings_account_sign_out_confirm_message),
+        message = if(linked)"Lounge va vérifier la sauvegarde de ce profil avant de déconnecter ce PC. Les fichiers locaux non synchronisés ne font pas partie de la sauvegarde." else stringResource(Res.string.settings_account_sign_out_confirm_message),
+        isBusy = saving,
         isVisible = showSignOutConfirm,
         confirmText = stringResource(Res.string.settings_account_sign_out),
         dismissText = stringResource(Res.string.action_cancel),
         onConfirm = {
-            showSignOutConfirm = false
-            scope.launch { AuthRepository.signOut() }
+            if(saving)return@NuvioStatusModal
+            saving=true
+            failed=null
+            scope.launch {
+                try{
+                    platform.saveBeforeLogout()
+                    AuthRepository.signOut().getOrThrow()
+                }catch(e:kotlinx.coroutines.CancellationException){throw e}
+                catch(_:Exception){
+                    failed="Déconnexion interrompue. Vérifie ta connexion et rouvre Lounge avec le même compte Google. Si une copie plus récente existe sur un autre PC, elle reste intacte."
+                }finally{saving=false;showSignOutConfirm=false}
+            }
         },
-        onDismiss = { showSignOutConfirm = false },
+        onDismiss = { if(!saving)showSignOutConfirm = false },
     )
 
     NuvioStatusModal(

@@ -85,6 +85,18 @@ private fun rememberNetworkCondition(): NetworkCondition {
 
 @Composable
 internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
+    com.nuvio.app.nawflix.Nawflix.platform.TrackFriend(
+        title,activeSeasonNumber,activeEpisodeNumber,playbackSnapshot.positionMs,playbackSnapshot.durationMs,
+        playbackSnapshot.isPlaying,playbackSnapshot.isEnded,
+        playbackSnapshotKey==activePlaybackKey && errorMessage==null,
+        (contentType?:parentMetaType).equals("movie",true) && activeEpisodeNumber==null,!onChannel,
+        (metaUiState.meta ?: playerMeta)?.genres?.firstOrNull(),
+        (metaUiState.meta ?: playerMeta)?.director?.firstOrNull(),
+        if(skipIntervals.none{it.type in ratingCreditTypes && it.startTime>0 && it.endTime>it.startTime}) null
+        else skipIntervals.any{it.type in ratingCreditTypes && it.startTime>0 &&
+            playbackSnapshot.positionMs/1000.0>=it.startTime && playbackSnapshot.positionMs/1000.0<it.endTime},
+        parentMetaId
+    )
     val networkCondition = rememberNetworkCondition()
     val currentFeedback = liveGestureFeedback ?: gestureFeedback
     LaunchedEffect(currentFeedback) {

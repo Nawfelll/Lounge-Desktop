@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import com.nuvio.app.nawflix.liquidTouch
 import com.nuvio.app.nawflix.GlassBackdrop
 import com.nuvio.app.nawflix.liquidGlass
-import androidx.compose.material.icons.rounded.Groups
 import com.nuvio.app.nawflix.PlaylistsScreen
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.animation.AnimatedVisibility
@@ -206,6 +205,10 @@ internal data class AppTabActions(
     val onTestUpdateBannerClick: (() -> Unit)? = null,
     val onCollectionsSettingsClick: () -> Unit = {},
     val onWatchPartySettingsClick: () -> Unit = {},
+    val friendWatch: (String) -> Unit = {},
+    val openLounge: () -> Unit = {},
+    val friendSettings: () -> Unit = {},
+    val friendHome: () -> Unit = {},
     val onFolderClick: ((collectionId: String, folderId: String) -> Unit)? = null,
     val onRequestedSettingsPageConsumed: () -> Unit = {},
     val onInitialHomeContentRendered: () -> Unit = {},
@@ -255,6 +258,7 @@ internal fun AppTabHost(
         when (tab) {
             AppScreenTab.Home -> {
                 key(state.homeContentGeneration) {
+                    androidx.compose.runtime.CompositionLocalProvider(com.nuvio.app.nawflix.LocalOpenLounge provides actions.openLounge) {
                     HomeScreen(
                         modifier = Modifier.fillMaxSize(),
                         topChromePadding = state.topChromePadding,
@@ -270,6 +274,7 @@ internal fun AppTabHost(
                         onFirstCatalogRendered = actions.onInitialHomeContentRendered,
                         onDiscoverClick = actions.onDiscoverClick,
                     )
+                    }
                 }
             }
 
@@ -313,6 +318,7 @@ internal fun AppTabHost(
                 )
             }
 
+            AppScreenTab.Friend -> com.nuvio.app.nawflix.Nawflix.platform.FriendPage(actions.friendWatch,actions.friendSettings,actions.friendHome)
             AppScreenTab.Playlists -> {
                 PlaylistsScreen(
                     topPadding = state.topChromePadding ?: 24.dp,
@@ -907,14 +913,14 @@ internal fun DesktopHoverSidebar(
                         )
                     }
                     DesktopSidebarItem(
-                        label = "Watch Party",
-                        selected = false,
+                        label = "Lounge",
+                        selected = selectedTab == AppScreenTab.Friend,
                         expanded = sidebarExpanded,
-                        onClick = onWatchPartyClick,
+                        onClick = { selectTab(AppScreenTab.Friend) },
                     ) { color ->
                         Icon(
-                            imageVector = Icons.Rounded.Groups,
-                            contentDescription = "Watch Party",
+                            imageVector = com.nuvio.app.nawflix.LoungeSeat,
+                            contentDescription = "Lounge",
                             modifier = Modifier.size(DesktopSidebarIconSize),
                             tint = color,
                         )
@@ -949,6 +955,7 @@ private fun DesktopSidebarBubble(selectedTab: AppScreenTab) {
         AppScreenTab.Discover -> 2
         AppScreenTab.Library -> 3
         AppScreenTab.Playlists -> 4
+        AppScreenTab.Friend -> 5
         AppScreenTab.Settings -> 6
     }
     // The end that leads arrives first; the other one catches up.

@@ -462,7 +462,9 @@ private fun ProfileAvatarCard(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                if (avatarImageUrl != null) {
+                if (com.nuvio.app.nawflix.Nawflix.platform.LoungePortrait(profile, 100)) {
+                    // Rendered by the active desktop profile.
+                } else if (avatarImageUrl != null) {
                     AsyncImage(
                         model = avatarImageUrl,
                         contentDescription = avatarItem?.displayName ?: profile.name,

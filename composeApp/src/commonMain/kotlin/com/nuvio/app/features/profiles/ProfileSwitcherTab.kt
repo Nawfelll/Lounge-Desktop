@@ -1085,7 +1085,9 @@ private fun PopupProfileBubble(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                if (avatarImageUrl != null) {
+                if (com.nuvio.app.nawflix.Nawflix.platform.LoungePortrait(profile, 48)) {
+                    // Rendered by the active desktop profile.
+                } else if (avatarImageUrl != null) {
                     AsyncImage(
                         model = avatarImageUrl,
                         contentDescription = profile.name,
@@ -1204,7 +1206,9 @@ fun ActiveProfileMiniAvatar(
             .border(tokens.borders.thin + NuvioTokens.Space.hairline, borderColor, tokens.shapes.avatar),
         contentAlignment = Alignment.Center,
     ) {
-        if (avatarImageUrl != null) {
+        if (com.nuvio.app.nawflix.Nawflix.platform.LoungePortrait(profile, size)) {
+            // Rendered by the active desktop profile.
+        } else if (avatarImageUrl != null) {
             AsyncImage(
                 model = avatarImageUrl,
                 contentDescription = profile.name,

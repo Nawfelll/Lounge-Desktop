@@ -65,6 +65,7 @@ fun main(args: Array<String>) {
     Nawflix.platform = DesktopNawflixPlatform
     UiSounds.warmUp()
     SentryInitializer.start()
+    com.nuvio.app.core.diagnostics.LocalCrashReport.install()
     configureDesktopQuickJsLibrary()
     configureDesktopChrome()
     configureLinuxSwingGlobalsBeforeAwt()
@@ -80,6 +81,7 @@ fun main(args: Array<String>) {
     DiscordPresenceManager.start()
 
     application {
+        DesktopNawflixPlatform.FriendsActivity()
         val appIconState by AppIconRepository.state.collectAsState()
         val smokePlayerUrl = (
             System.getProperty("nuvio.desktop.smokePlayerUrl")
@@ -137,7 +139,7 @@ fun main(args: Array<String>) {
                 SentryInitializer.close()
                 exitApplication()
             },
-            title = if (smokePlayerUrl == null) "Nawflix" else "Nawflix Player Smoke",
+            title = if (smokePlayerUrl == null) "Lounge" else "Lounge Player Smoke",
             state = windowState,
             icon = painterResource(appIconState.selected.transparentPreviewResource),
             init = ::configureMacosWindowBeforePeer,
@@ -150,7 +152,7 @@ fun main(args: Array<String>) {
             }
             LaunchedEffect(window, appIconState.selected) {
                 val backgroundSuffix = "-transparent"
-                val iconPath = "icons/app-icon-${appIconState.selected.key}$backgroundSuffix.png"
+                val iconPath = if(appIconState.selected.key=="original") "icons/nawflix-app-icon.png" else "icons/app-icon-${appIconState.selected.key}$backgroundSuffix.png"
                 Thread.currentThread().contextClassLoader.getResourceAsStream(iconPath)?.use { stream ->
                     ImageIO.read(stream)?.let { image ->
                         window.iconImages = listOf(image)

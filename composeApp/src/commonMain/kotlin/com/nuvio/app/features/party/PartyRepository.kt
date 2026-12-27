@@ -1,4 +1,5 @@
 package com.nuvio.app.features.party
+import kotlinx.coroutines.flow.collect
 
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.auth.AuthRepository
@@ -72,11 +73,9 @@ object PartyRepository {
     val sharedStream: StateFlow<PartyStream?> = _sharedStream.asStateFlow()
 
     private val _enabled = MutableStateFlow(true)
-    val available: StateFlow<Boolean> = combine(ServerConfigurationRepository.active, _enabled) { server, enabled ->
-        server.capabilities.watchParty && enabled
-    }.stateIn(scope, SharingStarted.Eagerly, ServerConfigurationRepository.active.value.capabilities.watchParty)
+    val available: StateFlow<Boolean> = _enabled.asStateFlow()
 
-    private var channel: PartyChannel? = null
+    private var channel: TogetherChannel? = null
     private var sessionScope: CoroutineScope? = null
     private var sessionJob: Job? = null
     private var persistJob: Job? = null
@@ -89,27 +88,16 @@ object PartyRepository {
 
     init {
         scope.launch {
-            AuthRepository.state.collect { auth ->
-                val signedIn = auth is AuthState.Authenticated && !auth.isAnonymous
-                if (!signedIn && _state.value.party != null) {
-                    mutex.withLock { stopSession() }
-                }
+            var previous=Together.network.value
+            Together.network.collect { client ->
+                if(previous!==client && _state.value.party!=null)mutex.withLock { stopSession() }
+                previous=client
             }
-        }
-        scope.launch {
-            refreshEnabled()
-            AppForegroundMonitor.events()
-                .flowOn(Dispatchers.Main)
-                .filter { it == AppVisibility.Foreground }
-                .collect { refreshEnabled() }
         }
     }
 
-    val isSupported: Boolean
-        get() = available.value
-
-    val canUse: Boolean
-        get() = isSupported && (AuthRepository.state.value as? AuthState.Authenticated)?.isAnonymous == false
+    val isSupported: Boolean get() = available.value
+    val canUse: Boolean get() = Together.signedIn.value
 
     fun nowMs(): Long = clock.nowMs()
 
@@ -261,7 +249,7 @@ object PartyRepository {
     private fun startSession(party: ActiveParty, playback: PartyPlayback?) {
         val job = SupervisorJob(scope.coroutineContext[Job])
         val session = CoroutineScope(dispatcher + job)
-        val partyChannel = PartyChannel(party.id, party.memberId)
+        val partyChannel = TogetherChannel(party.id)
         sessionJob = job
         sessionScope = session
         channel = partyChannel
@@ -276,7 +264,6 @@ object PartyRepository {
                 partyChannel.open(
                     scope = session,
                     onMessage = { event, payload -> session.launch { onMessage(event, payload) } },
-                    onPresence = { joins, leaves -> session.launch { onPresence(joins, leaves) } },
                     onConnected = { connected -> session.launch { onConnection(connected) } },
                 )
             }.onFailure { log.w(it) { "Watch party channel failed" } }
@@ -322,9 +309,8 @@ object PartyRepository {
         updateParty { it.copy(connected = true) }
         val party = _state.value.party ?: return
         val presence = encodePresence(ownPresence(party))
-        runCatching { channel?.track(presence) }
         runCatching { channel?.send("status", presence) }
-        _playback.value?.let { current -> runCatching { channel?.send("state", encodePlayback(current)) } }
+        refreshMembers(null)
         if (party.isHost && party.sharing) _sharedStream.value?.let { sendStream(it) }
         requestState(party)
         PartyChat.refresh()
@@ -338,8 +324,7 @@ object PartyRepository {
                 if (payload.string("member_id") == party.memberId) return
                 runCatching { channel?.send("status", encodePresence(ownPresence(party))) }
                 if (party.isHost && party.sharing) _sharedStream.value?.let { sendStream(it) }
-                val current = _playback.value ?: return
-                runCatching { channel?.send("state", encodePlayback(current)) }
+
             }
             "status" -> decode(payload, PartyPresence.serializer())?.let(::applyStatus)
             "control" -> {
@@ -372,21 +357,6 @@ object PartyRepository {
             }
             "chat" -> PartyChat.receive(payload)
         }
-    }
-
-    private fun onPresence(joins: Map<String, Presence>, leaves: Map<String, Presence>) {
-        val party = _state.value.party ?: return
-        val presence = party.presence.toMutableMap()
-        val left = leaves.keys.filter { it != party.memberId && it !in joins }
-        presence -= left.toSet()
-        joins.forEach { (key, value) ->
-            if (key == party.memberId || key in presence) return@forEach
-            val decoded = decode(value.state, PartyPresence.serializer()) ?: PartyPresence(memberId = key)
-            presence[key] = decoded.copy(memberId = key)
-            if (decoded.status == PartyMemberStatus.Ready) ignoredWaiting.remove(key)
-        }
-        updateParty { it.copy(presence = presence) }
-        if (left.isNotEmpty()) sessionScope?.launch { requestState(party) }
     }
 
     private suspend fun requestState(party: ActiveParty) {
@@ -440,13 +410,14 @@ object PartyRepository {
                 rejoinOrFinish()
                 return
             }
-            "party_ended" -> {
+            "removed", "party_not_found", "party_ended" -> {
                 finish(PartyEvent.Ended)
                 return
             }
             else -> return
         }
         val info = snapshot.party ?: return
+        if(info.id!=_state.value.party?.id)return
         updateParty { current ->
             current.copy(
                 members = snapshot.members,
@@ -551,13 +522,6 @@ object PartyRepository {
         }
     }
 
-    private suspend fun refreshEnabled() {
-        if (!ServerConfigurationRepository.active.value.capabilities.watchParty) return
-        val enabled = runRemote { PartyApi.enabled() } ?: return
-        _enabled.value = enabled
-        if (!enabled) finish(PartyEvent.Ended)
-    }
-
     private suspend fun refineClock() {
         repeat(CLOCK_SAMPLES) {
             delay(CLOCK_SAMPLE_GAP)
@@ -640,16 +604,7 @@ object PartyRepository {
             null
         }
 
-    private suspend fun identity(): PartyIdentity {
-        val profile = ProfileRepository.state.value.activeProfile
-        return PartyIdentity(
-            deviceId = deviceId(),
-            displayName = profile?.name?.trim()?.takeIf { it.isNotEmpty() }?.take(40) ?: DEFAULT_NAME,
-            avatarUrl = profile?.let { AvatarRepository.shareableImageUrl(it) }?.takeIf { it.startsWith("https://") && it.length <= 512 },
-            avatarColor = profile?.avatarColorHex?.takeIf { COLOR_PATTERN.matches(it) },
-            profileIndex = profile?.profileIndex,
-        )
-    }
+    private suspend fun identity() = PartyIdentity(deviceId(),"Lounge",null,null,null)
 
     private fun deviceId(): String = SyncClientIdentity.currentClientId()
 
@@ -692,7 +647,7 @@ object PartyRepository {
         )
     }
 
-    private const val DEFAULT_NAME = "Nuvio"
+    private const val DEFAULT_NAME = "Lounge"
     private val COLOR_PATTERN = Regex("^#[0-9A-Fa-f]{6}$")
     private val HEARTBEAT_INTERVAL = 2.minutes
     private val PERSIST_DELAY = 1.5.seconds
@@ -712,7 +667,7 @@ fun formatPartyCode(code: String): String =
     normalizePartyCode(code).let { if (it.length == PARTY_CODE_LENGTH) "${it.take(3)} ${it.drop(3)}" else it }
 
 fun partyInviteLink(code: String): String =
-    if (ServerConfigurationRepository.active.value.isCustom) "nuvio://party/$code" else "https://nuvio.tv/party/$code"
+    "https://nawflix-duo.awflix--uo.workers.dev/site/invitation#$code"
 
 const val PARTY_CODE_LENGTH = 6
 private const val PARTY_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"

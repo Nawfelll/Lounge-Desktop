@@ -456,7 +456,7 @@ internal fun MainAppContent(
                 searchScrollToTopRequests.tryEmit(Unit)
             }
             AppScreenTab.Library -> libraryScrollToTopRequests.tryEmit(Unit)
-            AppScreenTab.Playlists, AppScreenTab.Discover -> Unit
+            AppScreenTab.Playlists, AppScreenTab.Discover, AppScreenTab.Friend -> Unit
             AppScreenTab.Settings -> settingsRootActionRequests.tryEmit(Unit)
         }
     }
@@ -1615,6 +1615,10 @@ internal fun MainAppContent(
                                 },
                                 onCollectionsSettingsClick = { navController.navigate(CollectionsRoute(collectionsTitle)) },
                                 onWatchPartySettingsClick = { navController.navigate(PartyRoute(title = watchPartyTitle)) },
+                                friendWatch = { code -> navController.navigate(PartyRoute(code = code, title = watchPartyTitle)) },
+                                openLounge = { activateTab(AppScreenTab.Friend) },
+                                friendSettings = { activateTab(AppScreenTab.Settings) },
+                                friendHome = { activateTab(AppScreenTab.Home) },
                                 onFolderClick = { collectionId, folderId ->
                                     val folderTitle = CollectionRepository.collections.value
                                         .firstOrNull { it.id == collectionId }

@@ -680,6 +680,18 @@ private fun DesktopHomeHeroFrame(
             }
 
             if (isFullscreenActionSupported) {
+                val open = com.nuvio.app.nawflix.LocalOpenLounge.current
+                if (open != null) {
+                    Box(Modifier.align(Alignment.TopEnd).statusBarsPadding()
+                        .padding(top = space.s32, end = contentHorizontalPadding + 58.dp)
+                        .height(48.dp)
+                        .then(if(Glass.on) Modifier.liquidGlass(24.dp, glassBackdrop, Color.White.copy(alpha=.12f), shadow=.28f)
+                              else Modifier.background(colorScheme.surfaceVariant.copy(alpha=.82f),CircleShape))
+                        .clip(CircleShape).clickable(onClickLabel="Ouvrir Lounge",onClick=open)
+                        .padding(horizontal=14.dp),contentAlignment=Alignment.Center){
+                        com.nuvio.app.nawflix.LoungeWordmark(Color.White,Modifier.width(90.dp))
+                    }
+                }
                 FullscreenActionButton(
                     modifier = Modifier
                         .align(Alignment.TopEnd)

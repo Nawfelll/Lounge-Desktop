@@ -1,6 +1,7 @@
 package com.nuvio.app.features.discordrpc
 
 import co.touchlab.kermit.Logger
+import com.nuvio.app.AppScreenTab
 import com.nuvio.app.core.ui.AppPresenceState
 import com.nuvio.app.core.ui.PresenceSnapshot
 import com.nuvio.app.features.settings.DiscordRichPresenceRepository
@@ -20,19 +21,20 @@ private class DiscordDisconnected : Exception()
 private const val ReconnectDelayMs = 15_000L
 
 // Discord activity type: 0 = Playing, 2 = Listening, 3 = Watching, 5 = Competing.
-// Nuvio is a media app, so every presence it publishes is a Watching one -- including the menus,
-// where Discord renders "Watching Nuvio" instead of the default "Playing Nuvio" (a game).
+// The application shown by Discord comes from the registered Lounge application ID.
 private const val WatchingActivityType = 3
 
 internal object DiscordPresenceManager {
     private val log = Logger.withTag("DiscordPresenceManager")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val client = DiscordIpcClient(DiscordConfig.CLIENT_ID)
+    private val appId = System.getenv("LOUNGE_DISCORD_CLIENT_ID")?.trim()
+        ?.takeIf { it.matches(Regex("[0-9]{17,20}")) } ?: DiscordConfig.CLIENT_ID
+    private val client = DiscordIpcClient(appId)
     private var syncJob: Job? = null
     private var lastActivity: DiscordActivity? = null
 
     fun start() {
-        if (DiscordConfig.CLIENT_ID.isBlank()) return
+        if (appId.isBlank()) return
         DiscordRichPresenceRepository.ensureLoaded()
         scope.launch {
             DiscordRichPresenceRepository.enabled.collectLatest { enabled ->
@@ -81,10 +83,15 @@ internal object DiscordPresenceManager {
     }
 }
 
-// Shown when nothing has been published yet, so the profile still reads "Watching Nuvio".
-private val IdleActivity = DiscordActivity(
+// Always provide the activity name explicitly, including before the first screen.
+internal const val PresenceBrand = "Lounge"
+internal const val MokaImage = "moka"
+internal val MokaAssets = DiscordActivityAssets(largeImage=MokaImage,largeText="Moka · Lounge")
+internal val IdleActivity = DiscordActivity(
     type = WatchingActivityType,
-    details = "Browsing Nuvio",
+    name = PresenceBrand,
+    details = "Accueil",
+    assets = MokaAssets,
 )
 
 private fun String.toDiscordEpisodeLabel(): String {
@@ -97,18 +104,26 @@ private fun String.toDiscordEpisodeLabel(): String {
 }
 
 
-private fun PresenceSnapshot.toDiscordActivity(): DiscordActivity = when (this) {
-    is PresenceSnapshot.Tab -> DiscordActivity(type = WatchingActivityType, details = "Browsing ${tab.name}")
-    is PresenceSnapshot.Details -> DiscordActivity(type = WatchingActivityType, details = "Viewing $title")
+internal fun PresenceSnapshot.toDiscordActivity(): DiscordActivity = when (this) {
+    is PresenceSnapshot.Tab -> IdleActivity.copy(details = when (tab) {
+        AppScreenTab.Home -> "Accueil"
+        AppScreenTab.Search -> "Recherche"
+        AppScreenTab.Discover -> "Découvrir"
+        AppScreenTab.Library -> "Bibliothèque"
+        AppScreenTab.Playlists -> "Playlists"
+        AppScreenTab.Friend -> "Lounge"
+        AppScreenTab.Settings -> "Paramètres"
+    })
+    is PresenceSnapshot.Details -> IdleActivity.copy(details = "Fiche de $title")
     is PresenceSnapshot.Player -> {
         val episode = episodeLabel?.toDiscordEpisodeLabel()
         // Discord expects Unix timestamps in seconds, not milliseconds.
         val startSecs = (System.currentTimeMillis() - positionMs) / 1_000L
         DiscordActivity(
             type = WatchingActivityType,
-            name = title, // Show the media title under the pseudo when the client honors it.
-            details = title, // Always keep the title here as a fallback for clients that ignore `name`.
-            state = if (isPlaying) episode else episode?.let { "$it • Paused" } ?: "Paused",
+            name = PresenceBrand,
+            details = title,
+            state = if (isPlaying) episode else episode?.let { "$it • En pause" } ?: "En pause",
             timestamps = if (isPlaying) {
                 // start + end -> Discord renders a live progress bar with time remaining.
                 DiscordActivityTimestamps(
@@ -118,7 +133,7 @@ private fun PresenceSnapshot.toDiscordActivity(): DiscordActivity = when (this) 
             } else {
                 null
             },
-            assets = posterUrl?.let { DiscordActivityAssets(largeImage = it, largeText = title) },
+            assets = MokaAssets,
         )
     }
 }

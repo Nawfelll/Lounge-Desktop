@@ -54,6 +54,7 @@ internal object LocalAccountDataCleaner {
             wipePlatformStorage()
         }
 
+        com.nuvio.app.nawflix.PlaylistRepository.invalidateProfile()
         ProfileRepository.clearInMemory()
         MemberAccessRepository.clearLocalState()
         AddonRepository.clearLocalState()

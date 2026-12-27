@@ -9,6 +9,7 @@ enum class AppScreenTab {
     Discover,
     Library,
     Playlists,
+    Friend,
     Settings,
     ;
 
@@ -22,7 +23,7 @@ internal fun AppScreenTab.toNativeNavigationTab(): NativeNavigationTab = when (t
     AppScreenTab.Home -> NativeNavigationTab.Home
     AppScreenTab.Search, AppScreenTab.Discover -> NativeNavigationTab.Search
     AppScreenTab.Library, AppScreenTab.Playlists -> NativeNavigationTab.Library
-    AppScreenTab.Settings -> NativeNavigationTab.Settings
+    AppScreenTab.Friend, AppScreenTab.Settings -> NativeNavigationTab.Settings
 }
 
 internal fun NativeNavigationTab.toAppScreenTab(): AppScreenTab = when (this) {

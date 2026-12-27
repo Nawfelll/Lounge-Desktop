@@ -107,6 +107,8 @@ internal fun FilmLaunch(
                 LaunchTitle(title, Modifier.filledTo(fill))
             }
         }
+        if(maxHeight>=420.dp && maxWidth>=720.dp)
+            MokaProjector(Modifier.align(Alignment.BottomStart).padding(24.dp).size(154.dp,79.dp))
         Crossfade(
             targetState = message?.takeIf { it.isNotBlank() },
             animationSpec = tween(260),

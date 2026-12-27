@@ -1068,6 +1068,9 @@ fun HomeScreen(
                     }
                 }
             }
+            if (isDesktop) item(key="friend_calendar") {
+                com.nuvio.app.nawflix.Nawflix.platform.FriendReminder()
+            }
 
             when {
                 isInitialHomeContentLoading -> {

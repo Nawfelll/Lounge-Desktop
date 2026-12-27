@@ -34,7 +34,7 @@ private val discordIpcJson = Json {
 
 @Serializable
 private data class HandshakePayload(
-    val v: Int = 1,
+    @kotlinx.serialization.Required val v: Int = 1,
     @SerialName("client_id") val clientId: String,
 )
 

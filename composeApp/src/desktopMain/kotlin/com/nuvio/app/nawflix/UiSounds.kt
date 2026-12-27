@@ -31,6 +31,7 @@ internal object UiSounds {
         NawflixCue.TAB -> .16f
         NawflixCue.SELECT -> .28f
         NawflixCue.BACK -> .18f
+        NawflixCue.MOKA -> 1f
     }
 
     fun play(cue: NawflixCue) {

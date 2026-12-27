@@ -1742,35 +1742,6 @@ button:disabled {
   text-overflow: ellipsis;
 }
 
-/* Father Christmas stands where the paused film stopped. The lane has no height: it lies along the bottom of the bar. */
-.sleigh-lane {
-  position: relative;
-  height: 0;
-  pointer-events: none;
-}
-
-.sleigh {
-  --sleigh-width: 118px;
-  position: absolute;
-  bottom: 9px;
-  left: clamp(0px, calc(var(--at, 0%) - var(--sleigh-width) / 2), calc(100% - var(--sleigh-width)));
-  width: var(--sleigh-width);
-  height: auto;
-  display: block;
-  opacity: 0;
-  transform: translateX(-14px);
-  transition: opacity 260ms ease, transform 260ms ease;
-}
-
-.player.christmas .scrub {
-  margin-top: 30px;
-}
-
-.player.sleigh-visible .sleigh {
-  opacity: 1;
-  transform: none;
-}
-
 .chapter-marks {
   position: relative;
   height: 10px;
@@ -3915,3 +3886,14 @@ svg {
   color: #f7a8c4;
   background: rgba(247, 168, 196, .18);
 }
+
+#mokaIntermission{pointer-events:none;position:fixed;width:54px;height:53px;opacity:0;transform:translate(-50%,-88%);z-index:2}
+#mokaIntermission.resting{opacity:1;transition:opacity .24s}
+.mokaRepair{width:min(155px,19vh);margin:auto;display:block}
+.spanner{transform-origin:73px 40px}
+@media (prefers-reduced-motion:no-preference){
+ .playback-error.visible .spanner{animation:repair .55s alternate ease-in-out 4}
+ #mokaIntermission.resting .legs{transform-origin:32px 52px;animation:swingFeet .8s alternate ease-in-out 4}
+}
+@keyframes repair{to{transform:rotate(24deg)}}
+@keyframes swingFeet{from{transform:rotate(7deg)}to{transform:rotate(-7deg)}}

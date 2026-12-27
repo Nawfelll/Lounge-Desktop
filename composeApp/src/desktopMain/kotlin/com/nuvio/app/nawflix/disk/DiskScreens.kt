@@ -61,7 +61,7 @@ internal fun DiskOfferDialog() {
 internal fun DiskOfferDialog(volume: DiskVolume) {
     Panel("Disque dur détecté", onDismiss = { Disks.postpone(volume) }) {
         Text(
-            "Ajouter « ${volume.name} » à Nawflix ? Ses films et séries s'afficheront dans l'accueil tant qu'il est branché. " +
+            "Ajouter « ${volume.name} » à Lounge ? Ses films et séries s'afficheront dans l'accueil tant qu'il est branché. " +
                 "Rien n'est modifié sur le disque.",
             color = Muted,
             fontSize = 14.sp,
@@ -108,8 +108,8 @@ internal fun DiskSettingsPage(state: DisksState, isTablet: Boolean) {
                     )
                     SettingsGroupDivider(isTablet = isTablet)
                     SettingsNavigationRow(
-                        title = "Retirer de Nawflix",
-                        description = "Les fichiers restent sur le disque. Seul Nawflix l'oublie.",
+                        title = "Retirer de Lounge",
+                        description = "Les fichiers restent sur le disque. Seul Lounge l'oublie.",
                         icon = Icons.Rounded.Delete,
                         isTablet = isTablet,
                         onClick = { removing = connection },
@@ -144,7 +144,7 @@ internal fun DiskSettingsPage(state: DisksState, isTablet: Boolean) {
     state.disks.firstOrNull { it.connection.id == titlesOf }?.let { disk -> DiskTitlesDialog(disk) { titlesOf = null } }
     removing?.let { connection ->
         Panel("Retirer « ${connection.name} » ?", onDismiss = { removing = null }) {
-            Text("Les fichiers restent sur le disque. Seul Nawflix l'oublie.", color = Muted, fontSize = 14.sp)
+            Text("Les fichiers restent sur le disque. Seul Lounge l'oublie.", color = Muted, fontSize = 14.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 NawflixButton("Retirer", {
                     removing = null

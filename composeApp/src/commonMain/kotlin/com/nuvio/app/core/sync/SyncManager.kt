@@ -255,6 +255,11 @@ internal class ProfileSyncRequestGate {
         return result
     }
 
+    suspend fun awaitPull(profileId:Int) {
+        val running = synchronized(lock) { activeJob?.takeIf { activeProfileId == profileId } }
+        running?.join()
+    }
+
     fun cancel() {
         val job = synchronized(lock) {
             activeJob.also {
@@ -308,6 +313,14 @@ object SyncManager {
             }
         },
     )
+
+    internal suspend fun readyForTransfer(profileId:Int): Boolean {
+        val auth=AuthRepository.state.value as? AuthState.Authenticated ?: return false
+        if(auth.isAnonymous)return true
+        pullAllForProfile(profileId)
+        syncRequestGate.awaitPull(profileId)
+        return AuthRepository.state.value==auth && ProfileRepository.activeProfileId==profileId && hasRecentFullPull(profileId)
+    }
 
     fun pullAllForProfile(profileId: Int) {
         startFullProfilePull(profileId = profileId, reason = "requested")

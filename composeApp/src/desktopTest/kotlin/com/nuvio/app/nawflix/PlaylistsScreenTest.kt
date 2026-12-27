@@ -31,8 +31,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class PlaylistsScreenTest {
-    @get:Rule
-    val compose = createComposeRule()
+    @Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class, androidx.compose.ui.InternalComposeUiApi::class, androidx.compose.ui.test.InternalTestApi::class)
+    @get:Rule val compose = if(System.getenv("LOUNGE_HD_SHOTS")=="1")
+        androidx.compose.ui.test.junit4.DesktopComposeTestRule(
+            androidx.compose.ui.test.DesktopComposeUiTest(2048,1536,useStandardTestDispatcherForComposition=false,density=androidx.compose.ui.unit.Density(2f))
+        ) else createComposeRule()
+
 
     private val saved = mutableMapOf<String, String>()
     private val sent = mutableListOf<String>()
@@ -71,7 +76,7 @@ class PlaylistsScreenTest {
     @Test
     fun aPlaylistIsCreatedRenamedAndDeleted() {
         show()
-        compose.onNodeWithText("Envoyer les playlists").assertIsNotEnabled()
+        compose.onNodeWithText("Envoyer les playlists").assertDoesNotExist()
         capture("vide")
 
         compose.onNodeWithText("Nouvelle playlist").performClick()
@@ -105,28 +110,17 @@ class PlaylistsScreenTest {
     }
 
     @Test
-    fun theProjectorReceivesWhatIsOnScreen() {
-        val inner = PlaylistRepository.create("Funnn", simpsons)
-        PlaylistRepository.create("Soirée", PlaylistItem(inner, PlaylistItem.PLAYLIST_TYPE, "Funnn"))
-        show()
-        capture("liste")
-
-        compose.onNodeWithText("Envoyer les playlists").performClick()
-        compose.waitUntil(5_000) { sent.isNotEmpty() }
-        compose.onNodeWithText("tes playlists sont sur Salon", substring = true).assertExists()
-        assertTrue(sent.single().contains("tt0096697") && sent.single().contains("Soirée"))
-    }
-
-    @Test
-    fun aMissingProjectorCanBeTriedAgain() {
-        reply = ProjectorResult.NotFound
-        PlaylistRepository.create("Funnn", simpsons)
-        show()
-        compose.onNodeWithText("Envoyer les playlists").performClick()
-        compose.onNodeWithText("Aucun téléviseur trouvé", substring = true).assertExists()
-        reply = ProjectorResult.Sent("Salon")
-        compose.onNodeWithText("Réessayer").performClick()
-        compose.onNodeWithText("tes playlists sont sur Salon", substring = true).assertExists()
+    fun syncIsAutomaticAndLocalOnlyCanStillEdit(){
+        PlaylistRepository.create("Soirée",simpsons)
+        PlaylistRepository.cloudStatus.value="Playlists synchronisées"
+        try{
+            show()
+            compose.onNodeWithText("Envoyer les playlists").assertDoesNotExist()
+            compose.onNodeWithText("Playlists synchronisées").assertExists()
+            compose.runOnIdle{PlaylistRepository.cloudStatus.value="En attente du réseau"}
+            compose.onNodeWithText("En attente du réseau").assertExists()
+            assertTrue(sent.isEmpty())
+        }finally{PlaylistRepository.cloudStatus.value=""}
     }
 
     @Test
@@ -222,6 +216,29 @@ class PlaylistsScreenTest {
             (1..count).map { MetaVideo(id = "${item.id}:$season:$it", title = "", season = season, episode = it) }
         },
     )
+
+    @Test
+    fun playlistPreview(){
+        val dir=System.getenv("LOUNGE_POSTERS") ?: return
+        fun group(title:String, vararg covers:String){
+            val id=PlaylistRepository.create(title)
+            covers.forEach{poster->
+                PlaylistRepository.toggle(id,PlaylistItem(poster,if(poster.endsWith("-p"))"series" else "movie",poster,dir+"/"+poster+".png"))
+            }
+        }
+        group("Ma chaîne du soir","dark-p","stranger-p","peaky-p")
+        group("Star Wars · La trilogie originale","f0","f1","f2")
+        group("Séries à revoir","breaking-p","last-p","dark-p")
+        group("La prélogie","f3","f4","f5")
+        group("Voyages dans l’espace","interstellar","f0","f8")
+        group("La dernière trilogie","f6","f7","f8")
+        PlaylistRepository.cloudStatus.value="Playlists synchronisées"
+        try{
+            show()
+            repeat(24){compose.waitForIdle();Thread.sleep(150)}
+            capture("synchronisation")
+        }finally{PlaylistRepository.cloudStatus.value=""}
+    }
 
     private fun show() = compose.setContent {
         NuvioTheme {

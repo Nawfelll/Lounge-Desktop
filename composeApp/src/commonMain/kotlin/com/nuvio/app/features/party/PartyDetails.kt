@@ -408,13 +408,6 @@ internal fun HostSettings(
             checked = party.hostOnly,
             onCheckedChange = onHostOnlyChange,
         )
-        PartySwitch(
-            title = stringResource(Res.string.party_share_title),
-            description = stringResource(Res.string.party_share_description),
-            checked = party.sharing,
-            onCheckedChange = onSharingChange,
-        )
-        if (party.sharing && sharingNote != null) PartyNote(sharingNote)
     }
 }
 

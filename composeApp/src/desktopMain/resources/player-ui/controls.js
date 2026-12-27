@@ -1,9 +1,28 @@
 const root = document.getElementById("playerRoot");
 const seek = document.getElementById("seek");
-const sleighLane = document.getElementById("sleighLane");
-// Christmas decorations stay from the 1st of December to the 6th of January.
-const isChristmasSeason = (day = new Date()) => day.getMonth() === 11 || (day.getMonth() === 0 && day.getDate() <= 6);
-let sleighVisible = false;
+const intermission = document.getElementById("mokaIntermission");
+let pauseStart=0, intermissionTimer;
+function seatMoka(){
+  const resting=state.party?.active && state.party.synced && !state.isPlaying && !state.isLoading && !state.playbackError && !state.isInPip;
+  if(!resting){
+    pauseStart=0;
+    clearTimeout(intermissionTimer);
+    intermission.classList.remove("resting");
+    return;
+  }
+  if(!pauseStart){
+    pauseStart=performance.now();
+    intermissionTimer=setTimeout(seatMoka,12010);
+  }
+  const visible=performance.now()-pauseStart>=12000 && state.controlsVisible && !activeModal && !root.classList.contains("chrome-hidden");
+  intermission.classList.toggle("resting",visible);
+  if(!visible)return;
+  const r=seek.getBoundingClientRect();
+  const fraction=Math.min(1,Math.max(0,state.positionMs/Math.max(1,state.durationMs)||0));
+  intermission.style.left=(r.left+r.width*fraction)+"px";
+  intermission.style.top=(r.top+r.height*.5)+"px";
+}
+window.addEventListener("resize",seatMoka);
 const positionLabel = document.getElementById("position");
 const durationLabel = document.getElementById("duration");
 const timeLabel = document.getElementById("timeLabel");
@@ -850,7 +869,6 @@ const setProgress = (positionMs, durationMs, bufferedPositionMs) => {
     Math.max(0, Math.min(100, bufferedPositionMs / durationMs * 100)) : 0;
   seek.value = Math.round(percent * 10);
   seek.style.setProperty("--progress", `${percent}%`);
-  sleighLane.style.setProperty("--at", `${percent}%`);
   seek.style.setProperty("--bufferProgress", `${bufferPercent}%`);
   positionLabel.textContent = formatTime(positionMs);
   durationLabel.textContent = formatTime(durationMs);
@@ -2793,10 +2811,6 @@ const renderChrome = () => {
   if (!state.isInPip && isPipLocked) setPipLocked(false);
   root.classList.toggle("chrome-hidden", Boolean(showError || !state.controlsVisible));
   // Loading after a jump made while paused changes nothing.
-  if (isPlaying) sleighVisible = false;
-  else if (!state.isLoading) sleighVisible = isChristmasSeason() && state.durationMs > 0;
-  root.classList.toggle("christmas", isChristmasSeason());
-  root.classList.toggle("sleigh-visible", sleighVisible);
   root.classList.toggle("modal-open", Boolean(activeModal));
   root.classList.toggle("info-open", activeModal === "streamInfo");
   root.classList.toggle("source-visible", Boolean(!showError && !isPlaying && !state.isLoading && (state.streamTitle || state.providerName)));
@@ -2804,6 +2818,7 @@ const renderChrome = () => {
   const showOpening = renderOpeningOverlay(showError);
   if (state.pauseOverlayEnabled || showError) renderPauseMetadataOverlay(showOpening || showError);
   syncParentalGuide(showOpening || showError);
+  seatMoka();
 
   title.textContent = state.title || "";
   setText(episode, state.episodeText);

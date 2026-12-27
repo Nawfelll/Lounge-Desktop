@@ -191,7 +191,8 @@ const updatePartyBadge = (badge, count) => {
 
 const renderPartyChrome = () => {
   const party = currentParty();
-  const title = partyLabel("title", "Watch party");
+  const title = "Lounge";
+  renderLounge(party);
   partyButton.hidden = !party.available;
   partyButton.classList.toggle("party-active", Boolean(party.active));
   partyButton.setAttribute("aria-label", title);
@@ -395,7 +396,7 @@ const buildPartySwitch = (key, title, description, checked, eventType) => {
 const buildPartyHostSettings = party => {
   const section = partyElement("div", "party-host-settings");
   section.appendChild(buildPartySwitch("hostOnly", partyLabel("hostOnlyTitle"), partyLabel("hostOnlyDescription"), party.hostOnly, "partyHostOnly"));
-  section.appendChild(buildPartySwitch("sharing", partyLabel("shareTitle"), partyLabel("shareDescription"), party.sharing, "partySharing"));
+  section.appendChild(partyElement("p","party-note","Chacun lance sa propre copie du film. Seule la lecture est synchronisée."));
   const note = String(party.shareNote || "").trim();
   if (note) section.appendChild(partyElement("p", "party-note", note));
   return section;
@@ -712,7 +713,7 @@ const partyPanelSignature = party => JSON.stringify({
 });
 
 const renderPartyModal = () => {
-  partyPanelTitle.textContent = partyLabel("title", "Watch party");
+  partyPanelTitle.textContent = "Lounge";
   partyCloseButton.textContent = partyLabel("close", "Close");
   const party = currentParty();
   renderPartyTabs();
@@ -729,6 +730,7 @@ const renderPartyModal = () => {
     : "";
   const scrollTop = partyBody.scrollTop;
   partyBody.textContent = "";
+  partyBody.appendChild(buildLounge(party));
   partyBody.appendChild(party.active ? buildPartyContent(party) : buildPartyStart(party));
   partyBody.scrollTop = scrollTop;
   if (focusKey) {
@@ -847,3 +849,124 @@ partyConfirmAccept.addEventListener("click", event => {
   closePartyConfirm();
   if (handler) handler();
 });
+
+
+// All names/titles come from the user's connections. Keep them out of HTML.
+const loungePop = document.getElementById("loungePop");
+const loungeRate = document.getElementById("loungeRate");
+let loungeNoticeKey = "", loungeRatingKey = "", loungeTimer = 0;
+const loungePending = person => ["invited","request"].includes(person.status);
+const loungeContacts = party => Array.isArray(party.lounge) ? party.lounge : [];
+const loungeActionButton = (person,verb,label,accent=false) => {
+  const button = partyButtonElement(label,"lounge-action"+(accent?" featured":""),verb+person.id,()=>{
+    send("partyLounge:"+verb+":"+person.id);
+    button.disabled = true;
+    setTimeout(()=> { button.disabled = false; },2000);
+  });
+  return button;
+};
+const loungeActions = (person,party) => {
+  const buttons = partyElement("div","lounge-actions");
+  const add = (verb,label,accent) => buttons.appendChild(loungeActionButton(person,verb,label,accent));
+  const canHost = !party.active || (party.isHost && party.synced);
+  const ready = party.canStart && !party.busy;
+  if (person.status==="invited") {
+    if (!party.active && ready) add("join","Rejoindre",true);
+    else buttons.appendChild(partyElement("span","lounge-hint",party.active?"Quitte ta séance pour rejoindre":"Connexion requise"));
+    add("decline","Refuser");
+  } else if (person.status==="request") {
+    if(canHost && ready) add("accept","Accepter",true);
+    else buttons.appendChild(partyElement("span","lounge-hint",!ready?"Connexion requise":"Réservé à l’hôte"));
+    add("decline","Refuser");
+  } else if (person.status==="sent" || person.status==="asked") {
+    add("decline","Annuler");
+  } else if (ready) {
+    if (person.status==="open" && !party.active) add("knock","Demander à rejoindre");
+    if (canHost) add("invite","Inviter",true);
+  }
+  return buttons;
+};
+const loungeDescription = p => ({
+  request:"souhaite te rejoindre",
+  invited:"t’invite à une séance",
+  sent:"Invitation envoyée",
+  asked:"Demande envoyée"
+})[p.status] || p.title || (p.online?"En ligne":"Activité masquée ou hors ligne");
+const loungeAvatar = p => partyElement("span","lounge-avatar"+(p.online?" online":""),Array.from(p.name||"")[0]?.toUpperCase()||"•");
+const buildLounge = party => {
+  const section=partyElement("section","lounge-list");
+  const friends=loungeContacts(party);
+  if (!friends.length) {
+    section.appendChild(partyElement("p","lounge-hint","Retrouve tes amis dans Lounge pour les inviter ici."));
+    return section;
+  }
+  section.appendChild(partyElement("strong","lounge-heading","Mes amis"));
+  for (const p of friends) {
+    const row=partyElement("div","lounge-row");
+    row.appendChild(loungeAvatar(p));
+    const text=partyElement("div","lounge-info");
+    text.appendChild(partyElement("strong","",p.name));
+    text.appendChild(partyElement("span","lounge-hint",loungeDescription(p)));
+    row.appendChild(text);
+    row.appendChild(loungeActions(p,party));
+    section.appendChild(row);
+  }
+  return section;
+};
+const renderLounge = party => {
+  const pending=loungeContacts(party).filter(loungePending);
+  partyButton.classList.toggle("lounge-new",!!pending.length);
+  const p=pending[0];
+  const key=JSON.stringify([p,party.active,party.isHost,party.synced,party.canStart]);
+  if(key!==loungeNoticeKey){
+    loungeNoticeKey=key;
+    clearTimeout(loungeTimer);
+    loungePop.replaceChildren();
+    loungePop.hidden=true;
+    if(p && party.available){
+      const row=partyElement("div","lounge-row");
+      row.appendChild(loungeAvatar(p));
+      const text=partyElement("div","lounge-info");
+      text.appendChild(partyElement("strong","lounge-heading","Lounge"));
+      text.appendChild(partyElement("span","",p.name+" "+loungeDescription(p)));
+      row.appendChild(text);
+      loungePop.append(row,loungeActions(p,party));
+      loungePop.hidden=false;
+      loungeTimer=setTimeout(()=>{loungePop.hidden=true;},16000);
+    }
+  }
+  const r=party.rating;
+  const rateKey=JSON.stringify(r||null);
+  if(rateKey===loungeRatingKey)return;
+  loungeRatingKey=rateKey;
+  loungeRate.hidden=!r;
+  loungeRate.replaceChildren();
+  if(!r)return;
+  const header=partyElement("div","lounge-info");
+  header.appendChild(partyElement("strong","lounge-heading",r.phase==="sent"?"Note enregistrée  ·  "+r.stars+"/5":r.phase==="saving"?"Enregistrement…":r.phase==="error"?"Note non enregistrée. Réessaie.":"Ta note"));
+  header.appendChild(partyElement("span","",r.title));
+  loungeRate.appendChild(header);
+  const submit = stars=>send("loungeRating:"+r.token,stars);
+  if(r.phase==="ready"||r.phase==="error"){
+    const stars=partyElement("div","lounge-stars");
+    const preview=n=>Array.from(stars.children).forEach((el,i)=>el.classList.toggle("lit",i<n));
+    for(let i=1;i<=5;i++){
+      const b=partyAction(partyElement("button","","★"),"star"+i,()=>submit(i));
+      b.setAttribute("aria-label","Note "+i+" sur 5");
+      b.onmouseenter=b.onfocus=()=>preview(i);
+      b.onblur=()=>preview(r.stars);
+      stars.appendChild(b);
+    }
+    stars.onmouseleave=()=>preview(r.stars);
+    preview(r.stars);
+    loungeRate.appendChild(stars);
+    loungeRate.appendChild(partyElement("small","lounge-hint","Dans ton historique Lounge, selon tes réglages de partage."));
+  }
+  const close=partyAction(partyElement("button","lounge-skip","×"),"skip",()=>submit(0));
+  close.setAttribute("aria-label","Fermer la notation");
+  loungeRate.appendChild(close);
+};
+for(const box of [loungePop,loungeRate]){
+  for(const name of ["click","pointerdown","mousedown","dblclick"])box.addEventListener(name,e=>e.stopPropagation());
+}
+

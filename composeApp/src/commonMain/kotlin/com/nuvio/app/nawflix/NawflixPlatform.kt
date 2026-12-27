@@ -6,6 +6,28 @@ import com.nuvio.app.features.home.MetaPreview
 
 /** What Nawflix needs from the machine it runs on. The desktop app installs its own at startup. */
 interface NawflixPlatform {
+    fun playbackLinked():Boolean=false
+    suspend fun saveBeforeLogout()=Unit
+
+    @Composable
+    fun LoungePortrait(profile:com.nuvio.app.features.profiles.NuvioProfile,size:Int):Boolean=false
+
+    @Composable
+    fun Household(authPage:Boolean,guest:Boolean,entered:()->Unit):Boolean=false
+
+    @Composable
+    fun SocialPreferences() = Unit
+
+    @Composable
+    fun FriendPage(watch:(String)->Unit,settings:()->Unit,home:()->Unit) = Unit
+
+    @Composable
+    fun FriendReminder() = Unit
+
+    @Composable
+    fun TrackFriend(title:String,season:Int?,episode:Int?,position:Long,duration:Long,playing:Boolean,
+        ended:Boolean,enabled:Boolean,movie:Boolean,promptAllowed:Boolean,genre:String?,director:String?,credits:Boolean?,mediaId:String) = Unit
+
     fun load(key: String): String? = null
     fun save(key: String, value: String) = Unit
     fun play(cue: NawflixCue) = Unit
@@ -67,7 +89,7 @@ interface NawflixPlatform {
     fun DiskSettings(isTablet: Boolean) = Unit
 }
 
-enum class NawflixCue { TAB, SELECT, BACK }
+enum class NawflixCue { TAB, SELECT, BACK, MOKA }
 
 enum class ProjectorStep { SEARCHING, WAITING_FOR_APPROVAL, SENDING }
 

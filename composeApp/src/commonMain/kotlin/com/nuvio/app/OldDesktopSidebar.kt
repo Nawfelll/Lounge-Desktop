@@ -32,7 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -238,14 +237,14 @@ internal fun OldDesktopSidebar(
                     )
                 }
                 OldSidebarItem(
-                    label = "Watch Party",
-                    selected = false,
+                    label = "Lounge",
+                    selected = selectedTab == AppScreenTab.Friend,
                     expanded = sidebarExpanded,
-                    onClick = onWatchPartyClick,
+                    onClick = { selectTab(AppScreenTab.Friend) },
                 ) { color ->
                     Icon(
-                        imageVector = Icons.Rounded.Groups,
-                        contentDescription = "Watch Party",
+                        imageVector = com.nuvio.app.nawflix.LoungeSeat,
+                        contentDescription = "Lounge",
                         modifier = Modifier.size(OldSidebarIconSize),
                         tint = color,
                     )

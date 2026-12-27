@@ -9,8 +9,16 @@ import kotlinx.serialization.json.Json
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
-/** Playlists of the active profile, kept on this computer only. */
+/** Local-first playlists of the active profile. */
 object PlaylistRepository {
+    internal val cloudStatus=MutableStateFlow("")
+    internal val listPage=MutableStateFlow(false)
+    internal fun applyMirror(slot:Int,raw:String){
+        check(slot==ProfileRepository.activeProfileId)
+        val next=json.decodeFromString<List<Playlist>>(raw)
+        Nawflix.platform.save(playlistsKey(slot), raw)
+        if(profileId==slot)_playlists.value=next
+    }
     private val json = Json { ignoreUnknownKeys = true }
     private var profileId: Int? = null
     private val _playlists = MutableStateFlow<List<Playlist>>(emptyList())
@@ -19,6 +27,12 @@ object PlaylistRepository {
 
     /** Where each series stands, by title. */
     val places: StateFlow<Map<String, SeriesPlace>> = _places.asStateFlow()
+
+    internal fun invalidateProfile() {
+        profileId=null
+        _playlists.value=emptyList()
+        _places.value=emptyMap()
+    }
 
     /** Reads the playlists of the active profile. Cheap when nothing changed. */
     fun ensureLoaded() {

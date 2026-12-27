@@ -105,8 +105,8 @@
     <symbol id="icon-check" viewBox="0 0 24 24">
       <path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2Z"/>
     </symbol>
-    <symbol id="icon-party" viewBox="0 0 24 24">
-      <path d="M12 12.75c1.63 0 3.07.39 4.24.9 1.08.48 1.76 1.56 1.76 2.73V17c0 .55-.45 1-1 1H7c-.55 0-1-.45-1-1v-.61c0-1.18.68-2.26 1.76-2.73 1.17-.52 2.61-.91 4.24-.91ZM4 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2Zm1.13 1.1c-.37-.06-.74-.1-1.13-.1-.99 0-1.93.21-2.78.58C.48 14.9 0 15.62 0 16.43V17c0 .55.45 1 1 1h3.5v-1.61c0-.83.23-1.61.63-2.29ZM20 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2Zm4 3.43c0-.81-.48-1.53-1.22-1.85-.85-.37-1.79-.58-2.78-.58-.39 0-.76.04-1.13.1.4.68.63 1.46.63 2.29V18H23c.55 0 1-.45 1-1v-.57ZM12 6c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3Z"/>
+    <symbol id="icon-party" viewBox="0 0 64 64">
+      <path fill="currentColor" fill-rule="evenodd" d="M8 28 C7 12 13 6 31 6 C49 6 56 10 56 27 C50 26 45 30 44 38 C37 37 26 37 20 38 C19 31 15 26 8 28 Z M20 20 C17 20 17 29 20 29 C23 29 23 20 20 20 Z M43 20 C40 20 40 29 43 29 C46 29 46 20 43 20 Z M28 27 C26 25 24 27 25 29 C29 34 35 34 38 29 C39 26 37 25 35 27 C34 29 30 29 28 27 Z M3 42 C1 36 3 31 9 31 C15 30 17 36 17 42 C25 40 39 40 47 42 C47 34 51 30 56 31 C62 32 63 36 61 43 L59 51 Q58 55 54 55 L54 58 Q54 61 51 61 L47 61 Q44 61 44 58 L44 56 L20 56 L20 58 Q20 61 17 61 L13 61 Q10 61 10 58 L10 55 Q5 55 4 50 Z"/>
     </symbol>
     <symbol id="icon-copy" viewBox="0 0 24 24">
       <path d="M15 20H5V7c0-.55-.45-1-1-1s-1 .45-1 1v13c0 1.1.9 2 2 2h10c.55 0 1-.45 1-1s-.45-1-1-1Zm5-4V4c0-1.1-.9-2-2-2H9c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h9c1.1 0 2-.9 2-2Zm-2 0H9V4h9v12Z"/>
@@ -173,7 +173,7 @@
       <header class="header">
         <nav class="header-actions" aria-label="Player actions">
           <button class="header-button" id="submitIntroButton" data-command="submitIntro" aria-label="Submit intro"><svg><use href="#icon-flag"></use></svg></button>
-          <button class="header-button" id="partyButton" type="button" aria-label="Watch party" hidden><svg><use href="#icon-party"></use></svg></button>
+          <button class="header-button" id="partyButton" type="button" aria-label="Lounge" hidden><svg><use href="#icon-party"></use></svg></button>
           <button class="header-button" id="videoSettingsButton" data-command="videoSettings" aria-label="Video settings"><svg><use href="#icon-build"></use></svg></button>
           <button class="header-button pip-lock-button" id="pipLockButton" type="button" aria-pressed="false" aria-label="Lock player controls"><svg><use href="#icon-lock"></use></svg></button>
           <button class="header-button" id="pipButton" data-command="pictureInPicture" aria-label=""><svg><use href="#icon-pip"></use></svg></button>
@@ -182,6 +182,8 @@
         </nav>
       </header>
 
+      <aside class="lounge-glass" id="loungePop" aria-live="polite" hidden></aside>
+      <aside class="lounge-glass" id="loungeRate" aria-label="Ta note" hidden></aside>
       <button class="party-pill" id="partyPill" type="button" tabindex="-1" aria-hidden="true">
         <span class="party-stack" id="partyPillStack"></span>
         <span class="party-unread icon" id="partyPillBadge" hidden><svg><use href="#icon-chat"></use></svg><span class="party-unread-count"></span></span>
@@ -199,6 +201,16 @@
 
       <section class="playback-error" id="playbackError" aria-label="Playback error" aria-hidden="true">
         <div class="playback-error-content">
+          <svg class="mokaRepair" viewBox="-9 -4 154 87" aria-hidden="true">
+<path stroke="#facfe0" stroke-width="5" d="M20 50V74M44 50V74M88 51L80 74M115 51L123 74"/>
+<path stroke="#fff1dd" stroke-width="6" stroke-linecap="round" d="M20 74H12M44 74H52"/>
+<g fill="#f3b3cd" stroke="#120d13" stroke-width="2.5"><rect x="76" y="24" width="57" height="34" rx="6"/><path d="M133 34L144 28V54L133 48Z"/>
+<g fill="#ffeedd"><circle cx="90" cy="14" r="13"/><circle cx="118" cy="14" r="13"/></g></g>
+<path stroke="#0c0b10" stroke-width="6" d="M89 14H91M117 14H119M94 41H119"/>
+<g class="spanner"><path d="M73 40L93 20" stroke="#ddd" stroke-width="5"/><path d="M88 15Q86 26 99 25" stroke="#ddd" stroke-width="5" fill="none"/></g>
+<path d="M52 40Q61 48 73 40" fill="none" stroke="#facfe0" stroke-width="6"/><circle cx="73" cy="40" r="6" fill="#ffeedd"/>
+<g stroke="#130b12" stroke-width="1.8" fill="#facfe0"><path d="M8 28 C7 12 13 6 31 6 C49 6 56 10 56 27 C50 26 45 30 44 38 C37 37 26 37 20 38 C19 31 15 26 8 28 Z M3 42C1 36 3 31 9 31C15 30 17 36 17 42Q32 39 47 42C47 34 51 30 56 31C62 32 63 36 61 43L59 51Q58 55 54 55Q32 57 10 55Q5 55 4 50Z"/>
+<path d="M20 20 C17 20 17 29 20 29 C23 29 23 20 20 20 Z M43 20 C40 20 40 29 43 29 C46 29 46 20 43 20 Z M28 27 C26 25 24 27 25 29 C29 34 35 34 38 29 C39 26 37 25 35 27 C34 29 30 29 28 27 Z" fill="#150e14" stroke="none"/></g></svg>
           <h1 class="playback-error-title" id="playbackErrorTitle">Playback error</h1>
           <p class="playback-error-message" id="playbackErrorMessage"></p>
           <button class="playback-error-action" id="playbackErrorAction" type="button" data-command="back">
@@ -254,9 +266,12 @@
           <div class="player-badges" id="playerBadges" hidden></div>
         </section>
         <div class="chapter-title" id="chapterTitle" hidden></div>
+        <svg id="mokaIntermission" viewBox="-12 -4 88 84" aria-hidden="true">
+<g class="legs" fill="none" stroke="#f8cfdf" stroke-width="6"><path d="M22 51Q13 61 20 70M42 51Q51 61 44 70"/><path stroke="#fff1df" stroke-linecap="round" d="M20 70H13M44 70H51"/></g>
+<g stroke="#130b12" stroke-width="1.8" fill="#facfe0"><path d="M8 28 C7 12 13 6 31 6 C49 6 56 10 56 27 C50 26 45 30 44 38 C37 37 26 37 20 38 C19 31 15 26 8 28 Z M3 42C1 36 3 31 9 31C15 30 17 36 17 42Q32 39 47 42C47 34 51 30 56 31C62 32 63 36 61 43L59 51Q58 55 54 55Q32 57 10 55Q5 55 4 50Z"/>
+<path d="M20 20 C17 20 17 29 20 29 C23 29 23 20 20 20 Z M43 20 C40 20 40 29 43 29 C46 29 46 20 43 20 Z M28 27 C26 25 24 27 25 29 C29 34 35 34 38 29 C39 26 37 25 35 27 C34 29 30 29 28 27 Z" fill="#150e14" stroke="none"/></g></svg>
         <input id="seek" class="scrub" type="range" min="0" max="1000" value="0" aria-label="Seek">
         <div class="chapter-marks" id="chapterMarks" aria-hidden="true"></div>
-        <div class="sleigh-lane" id="sleighLane" aria-hidden="true"><svg class="sleigh" viewBox="0 -5 126 47" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="none" stroke="#7E4F31" stroke-width="2.6" d="M89 27 L84 33 L78 35"/><path fill="none" stroke="#7E4F31" stroke-width="2.6" d="M103 27 L110 31 L114 36"/><path fill="none" stroke="#A46C45" stroke-width="2.8" d="M91 27 L88 35 L82 39"/><path fill="none" stroke="#A46C45" stroke-width="2.8" d="M101 27 L106 34 L112 39"/><path fill="none" stroke="#E3C196" stroke-width="1.5" d="M110 6 Q105 3 105 -2 M107 2 L102 1 M113 5 Q112 0 116 -3 M113 1 L118 0"/><path fill="none" stroke="#A46C45" stroke-width="2.6" d="M85 20 L81 16"/><path fill="#A46C45" d="M84 22 Q85 17 92 17 L101 17 Q104 15 107 8 L114 10 Q112 20 107 26 Q101 30 91 28 Q84 27 84 22 Z"/><path fill="#A46C45" d="M106 9 Q107 4 113 4.5 Q118 5.5 122 9 Q123 12.5 119 13 Q112 14 107 12 Z"/><path fill="#7E4F31" d="M107 7 L102 5.5 L106 10 Z"/><circle fill="#2A1B16" cx="113.5" cy="7.8" r="1.0"/><circle fill="#D9364C" cx="122" cy="10.2" r="2.1"/><path fill="none" stroke="#D9364C" stroke-width="2.4" d="M105.5 13.5 L112 16.5"/><circle fill="#F2C35B" cx="110" cy="18.4" r="1.6"/><path fill="none" stroke="#F2C35B" stroke-width="1.0" d="M54 18 Q78 25 106 15"/><path fill="#B98252" d="M13 25 Q8 8 20 7 Q33 7 30 25 Z"/><path fill="none" stroke="#F2C35B" stroke-width="1.6" d="M15.5 10.5 Q21 13 27 10"/><circle fill="#B98252" cx="20.5" cy="6.6" r="3.4"/><path fill="#D9364C" d="M29 27 Q28 13 38 12.5 Q49 13 49 27 Z"/><path fill="none" stroke="#FFFFFF" stroke-width="2.4" d="M39.5 14 L39.8 25"/><path fill="none" stroke="#D9364C" stroke-width="4.4" d="M41 17.5 L50 19"/><path fill="none" stroke="#FFFFFF" stroke-width="2.2" d="M50 17.2 L49.6 20.8"/><circle fill="#2A1B16" cx="53" cy="19.2" r="2.3"/><circle fill="#F6C9A8" cx="40.5" cy="7.6" r="4.8"/><path fill="#FFFFFF" d="M35.4 7.6 Q35 17 41.5 17.6 Q47.6 17 46 8.6 Q43.5 11 41 10.2 Q38 10.8 35.4 7.6 Z"/><circle fill="#2A1B16" cx="43" cy="6.8" r="0.8"/><circle fill="#E8927C" cx="45.4" cy="8.4" r="1.2"/><path fill="#D9364C" d="M35 5.4 Q36 -2.6 42 -2.2 Q46 -1.6 46.4 5.4 Z"/><path fill="none" stroke="#D9364C" stroke-width="3.2" d="M39.5 -1 Q33 -2 31 4"/><path fill="none" stroke="#FFFFFF" stroke-width="3.0" d="M35.4 4.4 L46 4.4"/><circle fill="#FFFFFF" cx="30.6" cy="5.4" r="2.3"/><path fill="none" stroke="#F2C35B" stroke-width="2.2" d="M18 33 V40 M46 33 V40"/><path fill="none" stroke="#F2C35B" stroke-width="2.4" d="M5 40.2 H58 Q68 40 66 31 Q65 28 62.5 29.5"/><path fill="#D9364C" d="M6 15 Q3 34 20 35 H47 Q60 35 61 18 Q55 24 46 24 H25 Q15 24 13.5 14.5 Q12 9.5 8 11 Q6 12 6 15 Z"/><path fill="#A8213A" d="M6 25 Q8 34 20 35 H47 Q56 35 59.5 26 Q54 30.5 46 30.5 H22 Q11 30.5 6 25 Z"/><path fill="none" stroke="#F2C35B" stroke-width="1.8" d="M8.5 12.5 Q12 11.5 13.5 15 Q15.5 24 25 24 H46 Q55 24 61 18"/></svg></div>
         <div class="time-row">
           <span class="time-pill" id="position">00:00</span>
           <span class="time-pill" id="duration">00:00</span>
@@ -542,10 +557,10 @@
           </div>
         </div>
       </section>
-      <section class="modal-layer player-side-modal" id="partyModal" aria-label="Watch party" hidden>
+      <section class="modal-layer player-side-modal" id="partyModal" aria-label="Lounge" hidden>
         <div class="track-panel player-side-panel party-panel">
           <div class="track-header-row">
-            <div class="track-title" id="partyPanelTitle">Watch party</div>
+            <div class="track-title" id="partyPanelTitle">Lounge</div>
             <div class="panel-actions">
               <button class="panel-button" id="partyCloseButton" type="button">Close</button>
             </div>

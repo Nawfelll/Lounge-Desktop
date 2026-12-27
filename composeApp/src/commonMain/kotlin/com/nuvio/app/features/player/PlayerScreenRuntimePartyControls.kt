@@ -103,7 +103,10 @@ internal fun PlayerScreenRuntime.rememberPartyControlsState(): PlayerControlPart
         onDispose { PartyChat.setOpen(false) }
     }
     val canStart = PartyRepository.canUse
+    val ratingUi by LoungeRating.state.collectAsStateWithLifecycle()
     val base = PlayerControlPartyState(
+        rating = ratingUi,
+        lounge = rememberLounge(),
         available = available,
         panelToken = partyPanelToken,
         busy = partyState.busy,
@@ -211,6 +214,15 @@ internal fun PlayerScreenRuntime.rememberPartyControlsState(): PlayerControlPart
 
 @OptIn(ExperimentalEncodingApi::class)
 internal fun PlayerScreenRuntime.handlePartyControlsEvent(type: String, value: Double): Boolean {
+    if (type.startsWith("loungeRating:")) {
+        val token=type.substringAfter(':')
+        if(value in 0.0..5.0 && value==value.toInt().toDouble())LoungeRating.answer?.invoke(token,value.toInt())
+        return true
+    }
+    if (type.startsWith("partyLounge:")) {
+        loungeAction?.invoke(type.removePrefix("partyLounge:"))
+        return true
+    }
     if (type.startsWith(CHAT_SEND_EVENT)) {
         val text = runCatching {
             Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL)
@@ -250,7 +262,7 @@ internal fun PlayerScreenRuntime.handlePartyControlsEvent(type: String, value: D
 
 @Composable
 private fun partyControlLabels(): Map<String, String> = mapOf(
-    "title" to stringResource(Res.string.party_title),
+    "title" to "Lounge",
     "close" to stringResource(Res.string.action_close),
     "cancel" to stringResource(Res.string.action_cancel),
     "startTitle" to stringResource(Res.string.party_start_title),

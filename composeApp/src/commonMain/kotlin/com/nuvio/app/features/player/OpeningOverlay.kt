@@ -267,6 +267,8 @@ internal fun OpeningOverlay(
                 statusContent.placeRelative((constraints.maxWidth - statusContent.width) / 2, statusTop)
             }
         }
+        if(maxHeight>=420.dp && maxWidth>=720.dp)
+            com.nuvio.app.nawflix.MokaProjector(Modifier.align(Alignment.BottomStart).padding(24.dp).size(154.dp,79.dp))
     }
 }
 

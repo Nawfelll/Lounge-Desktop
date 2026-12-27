@@ -470,180 +470,194 @@ internal fun AppGate(
         )
     }
 
+    // Keep the intro mounted while the app switches between login, household and home.
     Box(modifier = Modifier.fillMaxSize()) {
-        AnimatedContent(
-            targetState = gateScreen,
-            label = "app_gate",
-            transitionSpec = {
-                (fadeIn(tween(400)) + scaleIn(tween(400), initialScale = 0.94f))
-                    .togetherWith(fadeOut(tween(250)))
-            },
-        ) { currentGate ->
-            when (currentGate) {
-                AppGateScreen.Loading.name -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.nuvio.colors.background),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        NuvioLoadingIndicator()
+        val household = com.nuvio.app.nawflix.Nawflix.platform.Household(
+            gateScreen == AppGateScreen.Auth.name && authState is AuthState.Unauthenticated,
+            (authState as? AuthState.Authenticated)?.isAnonymous == true && gateScreen != AppGateScreen.Loading.name
+        ) {
+            autoSkipProfileSelection = false
+            profileSelectionLoading = false
+            profileSelectionTransitionActive = false
+            gateScreen = AppGateScreen.Main.name
+        }
+
+        if (!household) Box(modifier = Modifier.fillMaxSize()) {
+            AnimatedContent(
+                targetState = gateScreen,
+                label = "app_gate",
+                transitionSpec = {
+                    (fadeIn(tween(400)) + scaleIn(tween(400), initialScale = 0.94f))
+                        .togetherWith(fadeOut(tween(250)))
+                },
+            ) { currentGate ->
+                when (currentGate) {
+                    AppGateScreen.Loading.name -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.nuvio.colors.background),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            NuvioLoadingIndicator()
+                        }
                     }
-                }
-                AppGateScreen.Auth.name -> {
-                    AuthScreen(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.nuvio.colors.background)
-                            .padding(LocalVerticalBarPadding.current),
-                    )
-                }
-                AppGateScreen.ProfileSelection.name -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.nuvio.colors.background),
-                    )
-                }
-                AppGateScreen.ProfileEdit.name -> {
-                    PlatformBackHandler(enabled = gateScreen == AppGateScreen.ProfileEdit.name) {
-                        gateScreen = AppGateScreen.ProfileSelection.name
-                    }
-                    ProfileEditScreen(
-                        profile = editingProfile,
-                        onBack = { gateScreen = AppGateScreen.ProfileSelection.name },
-                        onSaved = { gateScreen = AppGateScreen.ProfileSelection.name },
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-                AppGateScreen.Main.name -> {
-                    if (renderMainContent) {
-                        MainAppContent(
-                            initialTab = initialTab,
-                            initialRoute = initialRoute,
-                            useNativeNavigation = useNativeNavigation,
-                            useNativeTabBar = useNativeTabBar,
-                            useTabletFloatingTabBar = useTabletFloatingTabBar,
-                            ownsAppRuntime = ownsAppRuntime,
-                            showLaunchOverlay = !profileSelectionLoading,
-                            onNavigate = onNavigate,
-                            onGoBack = onGoBack,
-                            onReplace = onReplace,
-                            onActivate = onActivate,
-                            onTabTitles = onTabTitles,
-                            appGateController = appGateController,
-                            onRootContentReady = { ready ->
-                                if (ready) {
-                                    profileSelectionLoading = false
-                                }
-                                onAppReady?.invoke(
-                                    ready && gateScreen == AppGateScreen.Main.name,
-                                )
-                            },
-                            onSwitchProfile = {
-                                autoSkipProfileSelection = false
-                                profileSelectionLoading = false
-                                profileSelectionTransitionActive = false
-                                skipProfileSelectionEnterAnimation = false
-                                gateScreen = AppGateScreen.ProfileSelection.name
-                            },
+                    AppGateScreen.Auth.name -> {
+                        AuthScreen(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.nuvio.colors.background)
+                                .padding(LocalVerticalBarPadding.current),
                         )
                     }
+                    AppGateScreen.ProfileSelection.name -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.nuvio.colors.background),
+                        )
+                    }
+                    AppGateScreen.ProfileEdit.name -> {
+                        PlatformBackHandler(enabled = gateScreen == AppGateScreen.ProfileEdit.name) {
+                            gateScreen = AppGateScreen.ProfileSelection.name
+                        }
+                        ProfileEditScreen(
+                            profile = editingProfile,
+                            onBack = { gateScreen = AppGateScreen.ProfileSelection.name },
+                            onSaved = { gateScreen = AppGateScreen.ProfileSelection.name },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    AppGateScreen.Main.name -> {
+                        if (renderMainContent) {
+                            MainAppContent(
+                                initialTab = initialTab,
+                                initialRoute = initialRoute,
+                                useNativeNavigation = useNativeNavigation,
+                                useNativeTabBar = useNativeTabBar,
+                                useTabletFloatingTabBar = useTabletFloatingTabBar,
+                                ownsAppRuntime = ownsAppRuntime,
+                                showLaunchOverlay = !profileSelectionLoading,
+                                onNavigate = onNavigate,
+                                onGoBack = onGoBack,
+                                onReplace = onReplace,
+                                onActivate = onActivate,
+                                onTabTitles = onTabTitles,
+                                appGateController = appGateController,
+                                onRootContentReady = { ready ->
+                                    if (ready) {
+                                        profileSelectionLoading = false
+                                    }
+                                    onAppReady?.invoke(
+                                        ready && gateScreen == AppGateScreen.Main.name,
+                                    )
+                                },
+                                onSwitchProfile = {
+                                    autoSkipProfileSelection = false
+                                    profileSelectionLoading = false
+                                    profileSelectionTransitionActive = false
+                                    skipProfileSelectionEnterAnimation = false
+                                    gateScreen = AppGateScreen.ProfileSelection.name
+                                },
+                            )
+                        }
+                    }
                 }
             }
-        }
 
-        androidx.compose.animation.AnimatedVisibility(
-            visibleState = launchOverlayState,
-            enter = fadeIn(tween(400)),
-            exit = fadeOut(tween(400)),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            AppLaunchOverlay(
-                profile = switchingProfile
-                    ?: profileState.activeProfile
-                    ?: profileState.profiles.firstOrNull(),
+            androidx.compose.animation.AnimatedVisibility(
+                visibleState = launchOverlayState,
+                enter = fadeIn(tween(400)),
+                exit = fadeOut(tween(400)),
                 modifier = Modifier.fillMaxSize(),
-            )
-        }
-
-        androidx.compose.animation.AnimatedVisibility(
-            visibleState = profileOverlayState,
-            enter = if (skipProfileSelectionEnterAnimation) {
-                androidx.compose.animation.EnterTransition.None
-            } else {
-                fadeIn(tween(400))
-            },
-            exit = fadeOut(tween(400)),
-            modifier = Modifier
-                .fillMaxSize()
-                .zIndex(NuvioTokens.Z.dialog),
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                val onBack: (() -> Unit)? = if (!autoSkipProfileSelection) {
-                    {
-                        skipProfileSelectionEnterAnimation = false
-                        gateScreen = AppGateScreen.Main.name
-                    }
-                } else {
-                    null
-                }
-                PlatformBackHandler(
-                    enabled = gateScreen == AppGateScreen.ProfileSelection.name && !profileSelectionLoading,
-                ) {
-                    onBack?.invoke()
-                }
-                ProfileSelectionScreen(
-                    onProfileSelected = { profile ->
-                        if (
-                            !profileSelectionLoading &&
-                            (autoSkipProfileSelection || profile.profileIndex != ProfileRepository.state.value.activeProfile?.profileIndex)
-                        ) {
-                            profileSelectionLoading = true
-                            profileSelectionTransitionActive = true
-                            skipProfileSelectionEnterAnimation = false
-                            gateScope.launch {
-                                selectProfile(
-                                    profile = profile,
-                                    sync = authState is AuthState.Authenticated,
-                                )
-                                gateScreen = AppGateScreen.Main.name
-                                if (!renderMainContent) {
-                                    onActivate?.invoke(AppScreenTab.Home)
-                                }
-                            }
-                        }
-                    },
-                    onEditProfile = { profile ->
-                        editingProfile = profile
-                        skipProfileSelectionEnterAnimation = false
-                        gateScreen = AppGateScreen.ProfileEdit.name
-                    },
-                    onAddProfile = {
-                        editingProfile = null
-                        skipProfileSelectionEnterAnimation = false
-                        gateScreen = AppGateScreen.ProfileEdit.name
-                    },
-                    interactionEnabled = !profileSelectionLoading,
-                    onBack = onBack,
-                    activeProfileIndex = if (autoSkipProfileSelection) null else profileState.activeProfile?.profileIndex,
-                    contentVisible = !profileSelectionTransitionActive,
+            ) {
+                AppLaunchOverlay(
+                    profile = switchingProfile
+                        ?: profileState.activeProfile
+                        ?: profileState.profiles.firstOrNull(),
                     modifier = Modifier.fillMaxSize(),
                 )
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = profileSelectionTransitionActive,
-                    enter = fadeIn(tween(180)),
-                    exit = fadeOut(tween(180)),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    AppLoadingContent(modifier = Modifier.fillMaxSize())
+            }
+
+            androidx.compose.animation.AnimatedVisibility(
+                visibleState = profileOverlayState,
+                enter = if (skipProfileSelectionEnterAnimation) {
+                    androidx.compose.animation.EnterTransition.None
+                } else {
+                    fadeIn(tween(400))
+                },
+                exit = fadeOut(tween(400)),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .zIndex(NuvioTokens.Z.dialog),
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    val onBack: (() -> Unit)? = if (!autoSkipProfileSelection) {
+                        {
+                            skipProfileSelectionEnterAnimation = false
+                            gateScreen = AppGateScreen.Main.name
+                        }
+                    } else {
+                        null
+                    }
+                    PlatformBackHandler(
+                        enabled = gateScreen == AppGateScreen.ProfileSelection.name && !profileSelectionLoading,
+                    ) {
+                        onBack?.invoke()
+                    }
+                    ProfileSelectionScreen(
+                        onProfileSelected = { profile ->
+                            if (
+                                !profileSelectionLoading &&
+                                (autoSkipProfileSelection || profile.profileIndex != ProfileRepository.state.value.activeProfile?.profileIndex)
+                            ) {
+                                profileSelectionLoading = true
+                                profileSelectionTransitionActive = true
+                                skipProfileSelectionEnterAnimation = false
+                                gateScope.launch {
+                                    selectProfile(
+                                        profile = profile,
+                                        sync = authState is AuthState.Authenticated,
+                                    )
+                                    gateScreen = AppGateScreen.Main.name
+                                    if (!renderMainContent) {
+                                        onActivate?.invoke(AppScreenTab.Home)
+                                    }
+                                }
+                            }
+                        },
+                        onEditProfile = { profile ->
+                            editingProfile = profile
+                            skipProfileSelectionEnterAnimation = false
+                            gateScreen = AppGateScreen.ProfileEdit.name
+                        },
+                        onAddProfile = {
+                            editingProfile = null
+                            skipProfileSelectionEnterAnimation = false
+                            gateScreen = AppGateScreen.ProfileEdit.name
+                        },
+                        interactionEnabled = !profileSelectionLoading,
+                        onBack = onBack,
+                        activeProfileIndex = if (autoSkipProfileSelection) null else profileState.activeProfile?.profileIndex,
+                        contentVisible = !profileSelectionTransitionActive,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = profileSelectionTransitionActive,
+                        enter = fadeIn(tween(180)),
+                        exit = fadeOut(tween(180)),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        AppLoadingContent(modifier = Modifier.fillMaxSize())
+                    }
                 }
             }
+
         }
 
         if (isDesktop) {
             NawflixStartup(
-                ready = gateScreen != AppGateScreen.Loading.name,
+                ready = household || gateScreen != AppGateScreen.Loading.name,
                 modifier = Modifier.zIndex(NuvioTokens.Z.dialog + 1f),
             )
         }

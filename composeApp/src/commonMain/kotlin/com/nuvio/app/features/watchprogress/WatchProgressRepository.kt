@@ -1171,6 +1171,14 @@ object WatchProgressRepository {
         upsert(session = session, snapshot = snapshot, persist = true, syncRemote = syncRemote)
     }
 
+    internal fun writingPlayback(profileId:Int)=synchronized(persistLock){pendingPersists.containsKey(profileId)}
+
+    internal fun cinemaEntries(profileId:Int):List<WatchProgressEntry>{
+        ensureLoaded()
+        check(hasLoaded && currentProfileId==profileId)
+        return localEntriesSnapshot()
+    }
+
     fun applyExternalProgress(entries: List<WatchProgressEntry>) {
         ensureLoaded()
         var changed = false

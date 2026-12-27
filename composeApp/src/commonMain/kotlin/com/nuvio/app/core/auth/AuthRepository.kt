@@ -100,9 +100,8 @@ object AuthRepository {
     }
 
     @OptIn(ExperimentalUuidApi::class)
-    fun signInAnonymously() {
+    fun signInAnonymously(userId:String = Uuid.random().toString()) {
         _error.value = null
-        val userId = Uuid.random().toString()
         AuthStorage.saveAnonymousUserId(userId)
         _state.value = AuthState.Authenticated(
             userId = userId,

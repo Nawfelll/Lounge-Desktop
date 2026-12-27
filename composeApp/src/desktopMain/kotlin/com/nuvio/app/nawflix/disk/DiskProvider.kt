@@ -267,7 +267,7 @@ internal class DiskProvider(private val library: DiskLibrary) : ServerProvider {
 
     companion object {
         private const val UNKNOWN_HINT =
-            "Nawflix n'a pas reconnu ce fichier. Tu peux le lire, ou cliquer sur « C'est quoi ? » pour choisir le bon titre."
+            "Lounge n'a pas reconnu ce fichier. Tu peux le lire, ou cliquer sur « C'est quoi ? » pour choisir le bon titre."
         private const val MOVIES_ID = "disk.movies"
         private const val SERIES_ID = "disk.series"
         const val MOVIE_PREFIX = "movie:"

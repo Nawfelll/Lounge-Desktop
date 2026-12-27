@@ -52,6 +52,10 @@ internal fun LazyListScope.settingsRootContent(
                             isTablet = isTablet,
                             onPageClick = onPageClick,
                         )
+                        if (isDesktop) {
+                            SettingsGroupDivider(isTablet = isTablet)
+                            com.nuvio.app.nawflix.Nawflix.platform.SocialPreferences()
+                        }
                         if (onSwitchProfileClick != null) {
                             SettingsGroupDivider(isTablet = isTablet)
                             SettingsNavigationRow(

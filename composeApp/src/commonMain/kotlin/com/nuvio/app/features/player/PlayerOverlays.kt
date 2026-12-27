@@ -298,6 +298,8 @@ internal fun ErrorModal(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            val time by com.nuvio.app.nawflix.mokaClock(1450)
+            com.nuvio.app.nawflix.MokaFigure(time,com.nuvio.app.nawflix.MokaPose.OOPS,Modifier.size(108.dp))
             Text(
                 text = stringResource(Res.string.compose_player_playback_error),
                 style = MaterialTheme.nuvioTypeScale.displaySm.copy(fontWeight = FontWeight.Bold),

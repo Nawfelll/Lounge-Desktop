@@ -345,6 +345,21 @@ object LibraryRepository {
         return TrackingMembershipApplyResult()
     }
 
+    internal fun cinemaEntries(profileId:Int):List<LibraryItem>{
+        ensureLoaded()
+        val snapshot=localState.snapshot()
+        check(snapshot.hasLoaded && snapshot.token.profileId==profileId)
+        return snapshot.items
+    }
+
+    internal fun addCinemaEntries(profileId:Int,items:List<LibraryItem>){
+        val existing=cinemaEntries(profileId).map{it.type to it.id}.toHashSet()
+        check(ProfileRepository.activeProfileId==profileId)
+        for(item in items)if(existing.add(item.type to item.id))localState.upsert(item)
+        persist(localState.snapshot())
+        publish()
+    }
+
     fun save(item: LibraryItem) {
         ensureLoaded()
         val snapshot = localState.upsert(item.copy(savedAtEpochMs = LibraryClock.nowEpochMs()))
@@ -720,7 +735,7 @@ internal const val LOCAL_LIBRARY_LIST_KEY = "local"
 
 private val LibraryItem.isServerItem: Boolean
     get() = ServerItemRef.isServerId(id)
-private const val DEFAULT_LOCAL_LIBRARY_TAB_TITLE = "Nuvio Library"
+private const val DEFAULT_LOCAL_LIBRARY_TAB_TITLE = "Lounge Library"
 private const val DEFAULT_LIBRARY_OTHER_TITLE = "Other"
 
 internal fun localLibraryListTab(): TrackingLibraryTab =

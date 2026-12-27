@@ -29,7 +29,7 @@ internal object DesktopStorage {
     fun wipe() {
         synchronized(stores) {
             stores.values.forEach(Store::clearInMemory)
-            stores.clear()
+            // Repositories retain Store references across logout. Keep one instance per file.
         }
         if (!rootDir.exists()) return
         Files.walk(rootDir).use { stream ->
@@ -78,6 +78,28 @@ internal object DesktopStorage {
         private val lock = Any()
         private val properties = Properties()
         private var loaded = false
+
+        internal fun snapshot(): Map<String,String> = synchronized(lock) {
+            ensureLoaded()
+            properties.stringPropertyNames().associateWith { properties.getProperty(it) }
+        }
+
+        internal fun replaceSlice(accept:(String)->Boolean, values:Map<String,String>) = synchronized(lock) {
+            ensureLoaded()
+            require(values.keys.all(accept))
+            val old = snapshot().filterKeys(accept)
+            if (old != values) {
+                try {
+                    old.keys.forEach { properties.remove(it) }
+                    properties.putAll(values)
+                    persist()
+                } catch (e: Exception) {
+                    values.keys.forEach { properties.remove(it) }
+                    properties.putAll(old)
+                    throw e
+                }
+            }
+        }
 
         fun contains(key: String): Boolean = synchronized(lock) {
             ensureLoaded()
@@ -162,9 +184,17 @@ internal object DesktopStorage {
 
         private fun persist() {
             Files.createDirectories(file.parent)
-            Files.newOutputStream(file).use { output ->
-                properties.store(output, "Nawflix desktop preferences")
-            }
+            val tmp = Files.createTempFile(file.parent, "pref-", ".tmp")
+            try {
+                Files.newOutputStream(tmp).use { output ->
+                    properties.store(output, "Nawflix desktop preferences")
+                }
+                try {
+                    Files.move(tmp,file,java.nio.file.StandardCopyOption.ATOMIC_MOVE,java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+                    Files.move(tmp,file,java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                }
+            } finally { Files.deleteIfExists(tmp) }
         }
     }
 }

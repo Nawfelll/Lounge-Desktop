@@ -188,6 +188,12 @@ internal fun MainTabsDestination(
             } else {
                 null
             },
+            if (isDesktop) FloatingNavigationItem(
+                selected = selectedTab == AppScreenTab.Friend,
+                onClick = { onTabSelected(AppScreenTab.Friend) },
+                icon = com.nuvio.app.nawflix.LoungeSeat,
+                label = "Lounge",
+            ) else null,
             FloatingNavigationItem(
                 selected = selectedTab == AppScreenTab.Settings,
                 onClick = { onTabSelected(AppScreenTab.Settings) },
@@ -283,9 +289,6 @@ internal fun MainTabsDestination(
                             .padding(start = contentStartPadding),
                     )
                 }
-
-                com.nuvio.app.nawflix.XmasSnow()
-                if (selectedTab == AppScreenTab.Home) com.nuvio.app.nawflix.XmasGarland(Modifier.align(Alignment.TopCenter))
 
                 if (useDesktopSidebar) {
                     if (Glass.on) {

@@ -4,6 +4,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class PlayerControlPartyState(
+    val rating: LoungeRatingUi? = null,
+    val lounge: List<LoungeContact> = emptyList(),
     val available: Boolean = false,
     val active: Boolean = false,
     val synced: Boolean = false,

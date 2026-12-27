@@ -153,7 +153,7 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |package com.nuvio.app.features.discordrpc
                 |
                 |object DiscordConfig {
-                |    const val CLIENT_ID = "${props.getProperty("NUVIO_DISCORD_CLIENT_ID", "1538974392376369212")}" 
+                |    const val CLIENT_ID = "${props.getProperty("LOUNGE_DISCORD_CLIENT_ID", "").trim().takeIf { it.matches(Regex("[0-9]{17,20}")) } ?: "1586789588322488430"}"
                 |}
                 """.trimMargin()
             )
@@ -478,7 +478,13 @@ val desktopReleaseVersionCode = (
     ?.takeIf { it.isNotBlank() }
     ?.toIntOrNull()
     ?: 1
-val desktopReleasePackageVersion = jpackageCompatibleVersion(desktopReleaseVersionName)
+// Private Windows builds reached MSI 3.5.1 before the public V3.
+val desktopReleasePackageVersion = jpackageCompatibleVersion(desktopReleaseVersionName).let { version ->
+    val parts = version.split('.')
+    if (System.getProperty("os.name").startsWith("Windows") && parts[0] == "3")
+        "3." + (parts[1].toInt() + 6) + "." + parts[2]
+    else version
+}
 val windowsMsiUpgradeUuid = "9431c160-1b9e-416d-bba0-19575de299eb"
 val iosDistribution = (
     providers.gradleProperty("nuvio.ios.distribution").orNull
@@ -1013,9 +1019,11 @@ if (isWindowsHost) {
         "package",
         "packageDistributionForCurrentOS",
         "packageMsi",
+        "packageExe",
         "packageUberJarForCurrentOS",
         "packageReleaseDistributionForCurrentOS",
         "packageReleaseMsi",
+        "packageReleaseExe",
         "packageReleaseUberJarForCurrentOS",
     )
     tasks.matching { it.name in desktopNativePlayerTasks }.configureEach {
@@ -1290,7 +1298,7 @@ compose.desktop {
         )
 
         nativeDistributions {
-            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage)
+            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage)
             packageName = "Nawflix"
             packageVersion = desktopReleasePackageVersion
             vendor = "Nawfel"
