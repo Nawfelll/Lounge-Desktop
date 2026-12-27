@@ -1,5 +1,9 @@
 # Lounge pour Windows · suivi des téléchargements
 
+## Préversion publique 3.0.0 R3
+
+La [R3](https://github.com/Nawfelll/Lounge-Desktop/releases/tag/v3.0.0-r3) est disponible séparément en préversion non signée. Son empreinte SHA-256 est `19f7d2e8a1096109cd293abdc74074a31f1d6f2e3db516283772371f64c297b2`. Le contrôle Defender local de cette révision n’a rien détecté. Les exigences de signature pour la diffusion stable et la suspension des mises à jour automatiques restent en vigueur.
+
 ## Alerte concernant la version 3.0.0
 
 L’installation et la mise à jour Windows ont été retirées. Microsoft Defender a signalé un cheval de Troie sur l’installateur chez un utilisateur. Le rapport VirusTotal communiqué pour ce même fichier affichait trois détections sur 61 moteurs. Le diagnostic reste ouvert. Ne pas exécuter ces fichiers, les restaurer ou créer d’exception antivirus.
