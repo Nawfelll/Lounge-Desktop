@@ -19,6 +19,9 @@ interface NawflixPlatform {
     fun SocialPreferences() = Unit
 
     @Composable
+    fun ServerPreferences() = Unit
+
+    @Composable
     fun FriendPage(watch:(String)->Unit,settings:()->Unit,home:()->Unit) = Unit
 
     @Composable

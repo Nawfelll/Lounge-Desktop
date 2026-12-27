@@ -23,6 +23,8 @@ concurrency:
 jobs:
   update:
     name: Update store.json
+    # Windows releases do not contain a sideloadable iOS build.
+    if: github.event_name != 'release' || contains(join(github.event.release.assets.*.name, ','), '.ipa')
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}

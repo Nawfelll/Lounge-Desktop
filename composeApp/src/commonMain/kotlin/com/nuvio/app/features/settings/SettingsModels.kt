@@ -75,6 +75,7 @@ internal enum class SettingsCategory(
 ) {
     You(Res.string.settings_group_you, Icons.Default.Person),
     Lounge(Res.string.settings_group_lounge, com.nuvio.app.nawflix.LoungeSeat),
+    Server(Res.string.settings_group_server, Icons.Default.Dns),
     Look(Res.string.settings_group_look, Icons.Default.Palette),
     Watch(Res.string.settings_group_watch, Icons.Rounded.PlayArrow),
     Services(Res.string.settings_group_services, Icons.Default.Link),
@@ -308,13 +309,14 @@ internal val menuCategories: List<SettingsCategory>
         listOf(
             SettingsCategory.You,
             SettingsCategory.Lounge,
+            SettingsCategory.Server,
             SettingsCategory.Look,
             SettingsCategory.Watch,
             SettingsCategory.Letterboxd,
             SettingsCategory.System,
         )
     } else {
-        SettingsCategory.entries.filterNot { it == SettingsCategory.Lounge }
+        SettingsCategory.entries.filterNot { it == SettingsCategory.Lounge || it == SettingsCategory.Server }
     }
 
 /** The page "back" leads to: the everyday player pages open straight from the front page on the PC. */

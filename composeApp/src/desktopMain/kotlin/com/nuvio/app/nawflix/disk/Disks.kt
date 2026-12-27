@@ -217,6 +217,9 @@ internal object Disks {
     fun postpone(volume: DiskVolume) = answered.update { it + volume.id }
 
     /** Adds a folder, or a whole drive when [chosen] is its root. */
+    fun shareableRoot(id: String): File? =
+        volumes.value.firstOrNull { it.id == id && id.startsWith("dossier-") }?.root?.takeIf { it.parentFile != null }
+
     fun addFolder(chosen: File) {
         scope.launch {
             look()

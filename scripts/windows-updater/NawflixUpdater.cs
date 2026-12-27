@@ -104,12 +104,7 @@ static partial class NawflixUpdater
             Extract(package);
             string productCode;
             var installed = Installed(out productCode);
-            // Windows refuse d'installer une version par-dessus elle-meme.
-            if (installed != null && installed.ToString(3) == Number)
-            {
-                var removed = Msiexec("/x " + productCode + " /qn /norestart");
-                if (removed != 0 && removed != 3010) return "L'ancienne version n'a pas pu être retirée (code " + removed + ").";
-            }
+            if (installed != null) return "Ancienne installation détectée. Ne la désinstalle pas.";
             var code = Msiexec("/i \"" + package + "\" /qn /norestart JP_INSTALL_STARTMENU_SHORTCUT=1 JP_INSTALL_DESKTOP_SHORTCUT=1");
             if (code == 0 || code == 3010) return null;
             if (code == 1618) return "Une autre installation est en cours sur l'ordinateur. Attends un peu, puis recommence.";

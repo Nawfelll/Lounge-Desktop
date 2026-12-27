@@ -105,6 +105,9 @@ internal object DesktopNawflixPlatform : NawflixPlatform {
 
 
     @Composable
+    override fun ServerPreferences() = com.nuvio.app.nawflix.disk.ServerPreferences()
+
+    @Composable
     override fun SocialPreferences() {
         val account=duoProfile() ?: return
         androidx.compose.runtime.key(account){

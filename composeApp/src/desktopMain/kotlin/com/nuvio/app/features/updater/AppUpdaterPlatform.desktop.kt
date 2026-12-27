@@ -50,15 +50,14 @@ actual object AppUpdaterPlatform {
     // access to /app and the manifest grants no talk-name for the host Flatpak
     // service, so the update belongs to the user's store, not to this dialog.
     actual val isSupported: Boolean
-        get() = currentOs != DesktopUpdaterOs.WINDOWS &&
-            currentOs != DesktopUpdaterOs.UNKNOWN && linuxInstallMethod != LinuxInstallMethod.FLATPAK
+        get() = currentOs != DesktopUpdaterOs.UNKNOWN && linuxInstallMethod != LinuxInstallMethod.FLATPAK
 
     actual val releaseSource: AppUpdateReleaseSource = AppUpdateReleaseSource(
         owner = "Nawfelll",
         repo = "Lounge-Desktop",
         channelBranch = null,
-        includePrereleases = true,
-        userAgent = "NawflixDesktop",
+        includePrereleases = currentOs != DesktopUpdaterOs.WINDOWS,
+        userAgent = "LoungeDesktop",
     )
 
     actual val assetSelector: AppUpdateAssetSelector
@@ -197,7 +196,8 @@ private enum class DesktopUpdaterOs {
         val archFragments = desktopArchitectureFragments()
         return when (this) {
             WINDOWS -> AppUpdateAssetSelector(
-                fileExtensions = listOf(".msi", ".exe"),
+                fileExtensions = listOf("-Windows-x64.zip"),
+                portableWindows = true,
                 preferredNameFragments = archFragments + listOf("windows", "win"),
                 fallbackNameFragments = listOf("universal", "all"),
             )

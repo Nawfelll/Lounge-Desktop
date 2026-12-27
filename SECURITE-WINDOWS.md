@@ -1,5 +1,11 @@
 # Lounge pour Windows · suivi des téléchargements
 
+## Copie portable 3.0.3
+
+Une suppression de fichiers voisins a été signalée lors du retrait d’une ancienne installation dans un dossier partagé avec d’autres applications. **N’exécute pas l’ancien désinstalleur pour passer à la version portable.** La [3.0.3](https://github.com/Nawfelll/Lounge-Desktop/releases/tag/v3.0.3) se lance depuis un nouveau dossier. Elle n’exécute aucun ancien programme de désinstallation et ne modifie pas les désinstalleurs déjà installés. Son outil de retrait vérifie une liste de fichiers et leurs empreintes. Il ne doit être utilisé qu’avec le dossier portable qui l’accompagne.
+
+Cette version est non signée. La notification au démarrage ouvre le téléchargement du ZIP officiel à la demande. L’installation automatique des exécutables reste désactivée. En cas d’alerte, laisse le fichier bloqué.
+
 ## Préversion publique 3.0.0 R3
 
 La [R3](https://github.com/Nawfelll/Lounge-Desktop/releases/tag/v3.0.0-r3) est disponible séparément en préversion non signée. Son empreinte SHA-256 est `19f7d2e8a1096109cd293abdc74074a31f1d6f2e3db516283772371f64c297b2`. Le contrôle Defender local de cette révision n’a rien détecté. Les exigences de signature pour la diffusion stable et la suspension des mises à jour automatiques restent en vigueur.

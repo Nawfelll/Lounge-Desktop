@@ -198,6 +198,10 @@ static partial class Installer
         string priorCode;
         var prior = Installed(out priorCode);
         var target = new Version(App.PackageNumber);
+        if (prior != null && prior < new Version(3, 6, 3))
+            return "Ancienne installation détectée. Ne la désinstalle pas. La mise à jour est suspendue.";
+        if (prior == null && Directory.Exists(Path.GetDirectoryName(AppPath)))
+            return "Le dossier de destination existe déjà. Installation annulée pour protéger tes fichiers.";
         if (prior != null && prior > target) return "Une version plus récente est déjà installée.";
         if (prior == target && File.Exists(AppPath)) { Report(1); return null; }
         var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
@@ -221,7 +225,7 @@ static partial class Installer
                     if (!CloseNawflix()) return "Lounge est encore ouvert. Ferme-le, puis clique sur Réessayer.";
                 }
                 Phase(.12, .97, "Installation de Lounge");
-                // Le MSI gère la montée de version. Aucune désinstallation séparée.
+                // No legacy uninstall is permitted, including inside the MSI transaction.
                 var code = diagnostics.Monitor(log, delegate {
                     return Msi(delegate {
                         return MsiInstallProductW(package, "REBOOT=ReallySuppress JP_INSTALL_STARTMENU_SHORTCUT=1 JP_INSTALL_DESKTOP_SHORTCUT=1");

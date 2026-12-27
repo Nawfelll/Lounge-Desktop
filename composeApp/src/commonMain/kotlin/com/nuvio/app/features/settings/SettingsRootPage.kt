@@ -45,6 +45,7 @@ internal fun LazyListScope.settingsRootContent(
                             com.nuvio.app.nawflix.LetterboxdSettings()
                         }
                     }
+                    SettingsCategory.Server -> com.nuvio.app.nawflix.Nawflix.platform.ServerPreferences()
                     SettingsCategory.Lounge -> com.nuvio.app.nawflix.Nawflix.platform.SocialPreferences()
                     SettingsCategory.You -> {
                         SettingsPageRow(

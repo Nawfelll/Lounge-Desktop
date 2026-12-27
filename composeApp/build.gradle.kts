@@ -1199,6 +1199,7 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.swing)
                 implementation(libs.ktor.client.cio)
                 implementation("com.squareup.okhttp3:okhttp:4.12.0")
+                implementation("com.squareup.okhttp3:okhttp-tls:4.12.0")
                 implementation(libs.quickjs.kt)
                 implementation(libs.ksoup)
                 implementation(libs.sentry.jvm)
@@ -1313,6 +1314,7 @@ compose.desktop {
                 "java.net.http",
                 "jdk.accessibility",
                 "jdk.httpserver",
+                "jdk.crypto.ec",
                 "jdk.unsupported",
             )
             macOS {
@@ -1451,6 +1453,13 @@ fun publishWindowsMsiOutput(release: Boolean) {
         ?: finalMsi.takeIf { it.exists() }
         ?: error("Expected Windows MSI output in ${outputDir.absolutePath}")
 
+    // Harden jpackage's MSI before copying it to any distribution directory.
+    val policy = rootProject.file("scripts/windows-updater/SafePackage.ps1")
+    val status = ProcessBuilder(
+        "pwsh.exe", "-NoProfile", "-NonInteractive", "-File", policy.absolutePath,
+        "-Msi", sourceMsi.absolutePath, "-Prepare"
+    ).inheritIO().start().waitFor()
+    check(status == 0) { "MSI safety checks failed. Do not distribute this package." }
     if (sourceMsi.canonicalFile != finalMsi.canonicalFile) {
         sourceMsi.copyTo(finalMsi, overwrite = true)
     }

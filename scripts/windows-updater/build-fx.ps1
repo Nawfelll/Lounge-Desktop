@@ -4,6 +4,7 @@ $ErrorActionPreference = 'Stop'
 if ($Version -notmatch '^[0-9]+[.][0-9]+[.][0-9]+$') { throw 'Version incorrecte.' }
 $Msi = (Get-Item -LiteralPath $Msi -ErrorAction Stop).FullName
 if ([IO.Path]::GetExtension($Msi) -ne '.msi') { throw 'Un paquet MSI est requis.' }
+& "$PSScriptRoot\SafePackage.ps1" -Msi $Msi
 $payloadHash = (Get-FileHash -LiteralPath $Msi -Algorithm SHA256).Hash
 $root = Split-Path (Split-Path $PSScriptRoot)
 $sounds = "$root\composeApp\src\desktopMain\resources"

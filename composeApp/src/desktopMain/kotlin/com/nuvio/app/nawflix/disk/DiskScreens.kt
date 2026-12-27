@@ -372,7 +372,7 @@ private fun DiskState.status(): String = when {
     else -> count(films, "film") + ", " + count(series, "série")
 }
 
-private fun chooseFolder(onChosen: (File) -> Unit) = SwingUtilities.invokeLater {
+internal fun chooseFolder(onChosen: (File) -> Unit) = SwingUtilities.invokeLater {
     val chooser = JFileChooser().apply {
         dialogTitle = "Où sont tes films ?"
         fileSelectionMode = JFileChooser.DIRECTORIES_ONLY

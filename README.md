@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/lounge/lounge.svg" alt="Lounge pour Windows x64 · 3.0.1" width="100%"></p>
+<p align="center"><img src="docs/lounge/lounge.svg" alt="Lounge pour Windows x64 · 3.0.3" width="100%"></p>
 
 <h1 align="center">Ton cinéma chez toi. Tes amis à une pause près.</h1>
 
@@ -6,13 +6,17 @@
 
 **Nawflix devient Lounge.** Prépare une soirée avec tes amis, retrouve tes films sur grand écran et regarde le même épisode à distance avec Lounge Together. Une application libre et gratuite pour Windows x64, développée par Nawfel.
 
-## Windows x64
+## Lounge Server 3.0.3
 
-[Suivi de l’alerte et vérifications avant remise en ligne](SECURITE-WINDOWS.md)
+**[Télécharger Lounge pour Windows x64 · ZIP portable](https://github.com/Nawfelll/Lounge-Desktop/releases/download/v3.0.3/Lounge-3.0.3-Windows-x64.zip)** · Application non signée · [Guide et nouveautés](CHANGELOG-3.0.3.md)
 
-[**Télécharger la mise à jour Lounge 3.0.1 pour Windows x64**](https://github.com/Nawfelll/Lounge-Desktop/releases/tag/v3.0.1) · Préversion publique, installateur non signé.
+Extrais tout le ZIP dans un nouveau dossier, ferme l’ancienne application, puis ouvre **Lounge → Lounge.exe**. Dans **Paramètres → Lounge Server**, coche un dossier de vidéos et associe ta télé. Sur [Android TV 3.0.3](https://github.com/Nawfelll/Lounge-TV/releases/tag/v3.0.3), retrouve les titres sur ton réseau local. Le PC doit rester éveillé et la télé doit pouvoir lire les fichiers d’origine.
 
-Les deux anciens EXE 3.0.0 restent retirés après une alerte Defender sur le premier installateur. Le contrôle local de la version 3.0.1 n’a rien détecté. L’alerte initiale reste ouverte. En cas d’alerte, laisse le fichier bloqué. La mise à niveau directe depuis Nawflix reste à confirmer.
+**Mises à jour** · Il faut télécharger cette version manuellement depuis la 3.0.1. La nouvelle copie de Lounge proposera les prochains ZIP au démarrage.
+
+> **Anciennes installations** — N’utilise pas l’ancien désinstalleur pour essayer cette version. Des fichiers voisins peuvent être supprimés si plusieurs applications partagent le même dossier. Le nouveau désinstalleur est réservé à la copie portable. [Consulter le suivi Windows](SECURITE-WINDOWS.md)
+
+Les deux anciens EXE 3.0.0 restent retirés après une alerte Defender sur le premier installateur. Le contrôle local de la version 3.0.1 n’a rien détecté. L’alerte initiale reste ouverte. En cas d’alerte, laisse le fichier bloqué.
 
 Si tu as déjà exécuté un de ces fichiers, lance une [analyse complète avec Sécurité Windows](https://support.microsoft.com/fr-fr/windows/security/threat-malware-protection/virus-and-threat-protection-in-the-windows-security-app) et consulte [l’historique de protection](https://support.microsoft.com/fr-fr/windows/security/windows-security/protection-history-in-the-windows-security-app).
 
@@ -43,11 +47,11 @@ Sur PC, active la billetterie du salon pour conserver les coupons de tes séance
 
 ## Compiler sur Windows
 
-Prévois un JDK 21, Git LFS, Visual Studio avec les outils C++, le SDK WebView2 et les bibliothèques libmpv. Renseigne tes paramètres locaux dans `local.properties`. Ne publie pas tes clés privées. Les scripts de création des installateurs se trouvent dans `scripts/windows-updater`.
+Prévois un JDK 21, Git LFS, Visual Studio avec les outils C++, le SDK WebView2 et les bibliothèques libmpv. Renseigne tes paramètres locaux dans `local.properties`. Ne publie pas tes clés privées. Pour le ZIP 3.0.3 et son désinstalleur, consulte [les instructions du paquet portable](scripts/windows-portable/README.md).
 
 ```powershell
 git lfs pull
-.\gradlew.bat :composeApp:packageReleaseMsi --no-configuration-cache
+.\gradlew.bat :composeApp:createReleaseDistributable --no-configuration-cache
 ```
 
 ## Crédits et licence

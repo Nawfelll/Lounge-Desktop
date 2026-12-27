@@ -4,6 +4,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot)
 $msi = Join-Path $root "composeApp\build\compose\release-msis\Nawflix-Windows-x64-$Version.msi"
 if (-not (Test-Path $msi)) { throw "Installateur absent : $msi" }
+& "$PSScriptRoot\SafePackage.ps1" -Msi $Msi
 $out = Join-Path $root "composeApp\build\compose\release-msis\Nawflix-Mise-a-jour-$Version.exe"
 $work = Join-Path $env:TEMP ('nawflix-exe-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $work | Out-Null

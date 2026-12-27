@@ -7,7 +7,7 @@ internal class UpdatePreferences(versionName: String = AppUpdaterPlatform.curren
     private val storedChannel = UpdateChannel.fromStoredValue(AppUpdaterPlatform.getUpdateChannel())
     private val singleChannel = AppUpdaterPlatform.hasSingleUpdateChannel
     private val defaultChannel = if (singleChannel) {
-        UpdateChannel.ALL_RELEASES
+        if (AppUpdaterPlatform.releaseSource.includePrereleases) UpdateChannel.ALL_RELEASES else UpdateChannel.STABLE
     } else {
         storedChannel ?: UpdateChannel.defaultForVersion(versionName)
     }
@@ -21,7 +21,7 @@ internal class UpdatePreferences(versionName: String = AppUpdaterPlatform.curren
     }
 
     fun setChannel(channel: UpdateChannel) {
-        val selectedChannel = if (singleChannel) UpdateChannel.ALL_RELEASES else channel
+        val selectedChannel = if (singleChannel) defaultChannel else channel
         if (_channel.value == selectedChannel) return
         AppUpdaterPlatform.setUpdateChannel(selectedChannel.storedValue)
         AppUpdaterPlatform.setIgnoredTag(null)

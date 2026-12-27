@@ -57,6 +57,14 @@ internal fun selectBestUpdateAsset(
     } ?: updateAssets.first()
 }
 
+// Portable Windows builds can notify and hand off to the browser. Never run
+// the legacy MSI or an EXE, even if an old release or a draft lists one.
+internal fun portableDownload(tag: String): String? {
+    val version = Regex("""v([0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6})""").matchEntire(tag)?.groupValues?.get(1) ?: return null
+    if (!VersionUtils.isRemoteNewer(version, "3.0.2")) return null
+    return "https://github.com/Nawfelll/Lounge-Desktop/releases/download/$tag/Lounge-$version-Windows-x64.zip"
+}
+
 internal object AppUpdaterRepository {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -117,8 +125,17 @@ internal object AppUpdaterRepository {
             eligibleReleases
         }
         return releasesToCheck.firstNotNullOfOrNull { release ->
+            if (selector.portableWindows) {
+                val tag = release.tagName ?: return@firstNotNullOfOrNull null
+                val url = portableDownload(tag) ?: return@firstNotNullOfOrNull null
+                if (release.prerelease || release.draft || channel != UpdateChannel.STABLE ||
+                    release.assets.none { it.name == url.substringAfterLast('/') && it.browserDownloadUrl == url })
+                    return@firstNotNullOfOrNull null
+            }
             val asset = selectBestUpdateAsset(
-                assets = release.assets.map { candidate ->
+                assets = release.assets.filter {
+                    !selector.portableWindows || it.browserDownloadUrl == portableDownload(release.tagName.orEmpty())
+                }.map { candidate ->
                     AppUpdateAssetCandidate(
                         name = candidate.name,
                         downloadUrl = candidate.browserDownloadUrl,
