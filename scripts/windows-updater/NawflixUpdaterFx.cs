@@ -127,7 +127,7 @@ sealed partial class UpdaterWindow : Window
     readonly bool calm = !SystemParameters.ClientAreaAnimation;
     readonly Grid root;
     readonly TextBlock title, percent, message;
-    readonly Button action, quit;
+    readonly Button action, quit, copyReport;
     readonly LinearGradientBrush shine;
     readonly Layer sky = new Layer(), front = new Layer();
     readonly Viewport3D view = new Viewport3D { ClipToBounds = false, IsHitTestVisible = false };
@@ -188,6 +188,16 @@ sealed partial class UpdaterWindow : Window
         FontFamily = AppFont();
         title = (TextBlock)root.FindName("Title"); percent = (TextBlock)root.FindName("Percent"); message = (TextBlock)root.FindName("Message");
         action = (Button)root.FindName("Action"); quit = (Button)root.FindName("Quit");
+        copyReport = (Button)root.FindName("CopyReport");
+        copyReport.Click += delegate {
+            if (state != State.Failed || String.IsNullOrEmpty(Installer.Diagnostic)) return;
+            try {
+                Clipboard.SetText(Installer.Diagnostic);
+                copyReport.Content = "Diagnostic copié";
+            } catch (ExternalException) {
+                copyReport.Content = "Copie indisponible · Réessayer";
+            }
+        };
         action.ApplyTemplate();
         shine = (LinearGradientBrush)action.Template.FindName("Shine", action);
         if (shine.IsFrozen) shine = null;
@@ -267,10 +277,10 @@ sealed partial class UpdaterWindow : Window
         var target = new Version(App.PackageNumber);
         opens = installed != null && installed >= target;
         string label = installed != null && installed.Major == 3 && installed.Minor == 6
-            ? (installed.Build == 0 ? "3.0.0" : installed.Build == 1 ? "3.0.0 R2" : "3.0." + (installed.Build - 1))
+            ? (installed.Build == 0 ? "3.0.0" : installed.Build == 1 ? "3.0.0" : "3.0." + (installed.Build - 1))
             : installed != null && installed.Major == 3 && installed.Minor > 6
             ? "3." + (installed.Minor - 6) + "." + installed.Build : Convert.ToString(installed);
-        string displayVersion = App.FileNumber == "3.0.0.2" ? "3.0.0 R2" : App.Number;
+        string displayVersion = App.FileNumber == "3.0.0.3" ? "3.0.0 R3" : App.Number;
         if (opens) Say("Lounge est déjà à jour", "La version " + label + " est installée sur ce PC.", "Ouvrir Lounge");
         else if (installed == null) Say("Bienvenue sur Lounge", "Version " + displayVersion + "   ·   Windows 64 bits", "Installer Lounge");
         else Say("Passe à Lounge " + displayVersion, "Version actuelle " + label + "  ·  Tes réglages et tes playlists seront conservés.", "Mettre à jour");
@@ -417,6 +427,9 @@ sealed partial class UpdaterWindow : Window
         if (!Elevated) { RequestInstall(); return; }
 #endif
         action.IsEnabled = false; quit.IsEnabled = false;
+        copyReport.Visibility = Visibility.Collapsed;
+        action.Margin = new Thickness(0,528,0,0);
+        title.FontSize = 38;
         working = true; finished = false; shown = 0; blast = -1; hideText = true;
         foreach (var tile in tiles) { tile.Lit = false; tile.Model.Material = dimMaterial; }
         Go(State.Working);
@@ -453,7 +466,7 @@ sealed partial class UpdaterWindow : Window
 
     void Magnet(Point p, double dt)
     {
-        double dx = p.X - CX, dy = p.Y - 558, near = action.IsEnabled && root.IsMouseOver ? M.Clamp(1 - Math.Sqrt(dx * dx / 4 + dy * dy) / 110) : 0;
+        double dx = p.X - (copyReport.IsVisible ? CX - 142 : CX), dy = p.Y - 558, near = action.IsEnabled && root.IsMouseOver ? M.Clamp(1 - Math.Sqrt(dx * dx / 4 + dy * dy) / 110) : 0;
         pull.X = M.Ease(pull.X, dx * .16 * near, 12, dt); pull.Y = M.Ease(pull.Y, dy * .22 * near, 12, dt);
         hover = M.Ease(hover, action.IsMouseOver && action.IsEnabled ? 1 : 0, 10, dt);
     }
@@ -553,7 +566,13 @@ sealed partial class UpdaterWindow : Window
     void Fail()
     {
         working = false; Go(State.Failed);
-        title.Text = "Ça n'a pas marché"; message.Text = result; action.Content = "Réessayer";
+        title.FontSize = 34;
+        title.Text = Installer.ErrorTitle ?? "Installation interrompue";
+        message.Text = result;
+        action.Content = "Réessayer";
+        if (!String.IsNullOrEmpty(Installer.Diagnostic)) action.Margin = new Thickness(0,528,284,0);
+        copyReport.Content = "Copier le diagnostic";
+        copyReport.Visibility = String.IsNullOrEmpty(Installer.Diagnostic) ? Visibility.Collapsed : Visibility.Visible;
         action.IsEnabled = true; quit.IsEnabled = true; hideText = false;
         foreach (var tile in tiles) { tile.Lit = false; tile.Model.Material = dimMaterial; }
         TaskbarItemInfo.ProgressState = TaskbarItemProgressState.Error;
@@ -656,7 +675,7 @@ sealed partial class UpdaterWindow : Window
         var size = 215 + charge * 95 + 10 * Math.Sin(now * 2);
         dc.DrawEllipse(glow, null, new Point(CX, CY), size, size);
         dc.Pop();
-        if (action.IsEnabled) { dc.PushOpacity(M.Clamp(buttonShow * (.32 + hover * .5))); dc.DrawEllipse(glow, null, new Point(CX + pull.X, 558 + pull.Y), 235 + hover * 40, 92 + hover * 18); dc.Pop(); }
+        if (action.IsEnabled) { dc.PushOpacity(M.Clamp(buttonShow * (.32 + hover * .5))); dc.DrawEllipse(glow, null, new Point((copyReport.IsVisible ? CX - 142 : CX) + pull.X, 558 + pull.Y), 235 + hover * 40, 92 + hover * 18); dc.Pop(); }
     }
 
     void PaintFront(DrawingContext dc)

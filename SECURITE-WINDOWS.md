@@ -16,7 +16,9 @@ Si tu as exécuté le fichier, lance une [analyse complète](https://support.mic
 ## Changements en cours de validation
 
 - La personnalisation des raccourcis partagés par PowerShell et la demande de droits administrateur associée sont supprimées. L’icône Windows est gérée par le paquet.
-- L’installation prépare le MSI dans un répertoire réservé aux administrateurs et au système, vérifie son empreinte avant de fermer Lounge et maintient le fichier ouvert en lecture pendant la transaction.
+- L’installation vérifie l’empreinte du MSI avant de fermer Lounge et maintient le fichier ouvert en lecture pendant la transaction. La révision R3 accorde explicitement la lecture des fichiers temporaires au compte Windows de l’installation. Les droits d’écriture restent réservés aux administrateurs et au système.
+- En cas d’échec de Windows Installer, R3 affiche le code principal et, lorsque Windows le fournit, un code plus précis. « Copier le diagnostic » copie la version, le type d’installation, les codes, une étape connue, la progression et les éventuels indicateurs de fichier occupé ou d’espace disque. Aucune transmission automatique. Le programme tente de supprimer le journal temporaire à la fin de l’opération. Ne pas partager le journal brut.
+- Le code [1603](https://learn.microsoft.com/fr-fr/troubleshoot/windows-server/application-management/msi-installation-error-1603) peut avoir plusieurs causes. Pour examiner un échec antérieur sans relancer le fichier, ouvrir l’Observateur d’événements, puis Journaux Windows → Application. Chercher la source MsiInstaller à l’heure de l’échec et relever uniquement le code détaillé concernant Lounge.
 - La récupération et l’installation de mises à jour Windows depuis l’application sont suspendues dans ces sources. Les anciennes versions installées ne sont pas modifiées à distance.
 - Les contrôles de publication exigent une signature valide, un horodatage et une analyse locale de chacun des trois fichiers. Ils ne remplacent pas l’analyse de la détection d’origine.
 

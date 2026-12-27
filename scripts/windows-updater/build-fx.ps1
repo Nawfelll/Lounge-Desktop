@@ -14,7 +14,7 @@ New-Item -ItemType Directory $work | Out-Null
 try {
     $public = [Version]$Version
     $offset = if ($public.Minor -eq 0) { 1 } else { 0 }
-    $revision = if ($Version -eq '3.0.0') { 2 } else { 0 }
+    $revision = if ($Version -eq '3.0.0') { 3 } else { 0 }
     $package = if ($public.Major -eq 3) { "3.$($public.Minor + 6).$($public.Build + $offset)" } else { $Version }
     "static partial class App { public const string FileNumber = `"$Version.$revision`"; public const string ExpectedMsi = `"$payloadHash`"; public const string Number = `"$Version`"; public const string PackageNumber = `"$package`"; }" | Out-File "$work\Version.cs" -Encoding utf8
     $net = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
@@ -31,7 +31,7 @@ try {
         "/resource:$sounds\sounds\select.wav,select.wav" "/resource:$chime,chime.wav" `
         "/resource:$fonts\jetbrains_sans_regular.ttf,regular.ttf" "/resource:$fonts\jetbrains_sans_bold.ttf,bold.ttf" `
         "/lib:$net\WPF" /reference:PresentationCore.dll /reference:PresentationFramework.dll /reference:WindowsBase.dll /reference:System.Xaml.dll `
-        "$PSScriptRoot\NawflixUpdaterFx.cs" "$PSScriptRoot\NawflixInstaller.cs" "$PSScriptRoot\InAppUpdate.cs" "$work\Version.cs"
+        "$PSScriptRoot\NawflixUpdaterFx.cs" "$PSScriptRoot\NawflixInstaller.cs" "$PSScriptRoot\InstallDiagnostics.cs" "$PSScriptRoot\InAppUpdate.cs" "$work\Version.cs"
     if ($LASTEXITCODE -ne 0) { throw "Compilation impossible ($LASTEXITCODE)" }
 } finally { Remove-Item $work -Recurse -Force }
 Get-Item $Out | Select-Object FullName, Length

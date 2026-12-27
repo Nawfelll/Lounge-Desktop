@@ -38,6 +38,22 @@
       </ControlTemplate.Triggers>
     </ControlTemplate></Button.Template>
   </Button>
+  <Button x:Name="CopyReport" HorizontalAlignment="Center" VerticalAlignment="Top"
+          Visibility="Collapsed" Content="Copier le diagnostic" Margin="284,528,0,0" Width="274" Height="60" Padding="10,7"
+          Foreground="#F6D1DE" Background="Transparent" BorderThickness="0" FontSize="16"
+          Cursor="Hand" AutomationProperties.Name="Copier le diagnostic de l’installation">
+    <Button.Template>
+      <ControlTemplate TargetType="Button">
+        <Border x:Name="copyFace" CornerRadius="12" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="copyFace" Property="Background" Value="#2D212A"/></Trigger>
+          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="copyFace" Property="Background" Value="#402D3B"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate>
+    </Button.Template>
+  </Button>
   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
     <Button x:Name="Minimize" Style="{StaticResource Chrome}" Tag="M0,0 L10,0" AutomationProperties.Name="Réduire"/>
     <Button x:Name="Quit" Style="{StaticResource Chrome}" Tag="M0,0 L10,10 M10,0 L0,10" AutomationProperties.Name="Fermer"/>

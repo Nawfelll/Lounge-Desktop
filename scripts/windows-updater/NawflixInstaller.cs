@@ -13,6 +13,8 @@ using Microsoft.Win32;
 static partial class Installer
 {
     public static volatile string Step = "Préparation";
+    public static string Diagnostic { get; private set; }
+    public static string ErrorTitle { get; private set; }
     static double progress;
     public static double Progress { get { lock (gate) return progress; } }
     static readonly object gate = new object();
@@ -43,7 +45,10 @@ static partial class Installer
             {
                 perAction = false;
                 if (message.Contains("RemoveExistingProducts")) Phase(.12, .32, "Retrait de l'ancienne version");
-                else if (message.Contains(" CostInitialize")) { if (from >= .12 && from < .32) Phase(.32, .97, "Installation de la nouvelle version"); }
+                else if (message.Contains(" CostInitialize")) { if (from >= .12 && from < .32) Phase(.32, .97, "Vérification des dossiers"); }
+                else if (message.Contains(" InstallValidate")) Step = "Vérification des fichiers";
+                else if (message.Contains(" InstallFiles")) Step = "Copie de Lounge";
+                else if (message.Contains(" CreateShortcuts")) Step = "Création des raccourcis";
                 else if (message.Contains(" InstallFinalize")) { if (executing) Step = "Derniers réglages"; }
             }
             else if (kind == 0x09000000) { if (perAction && executing) Add(step); }
@@ -79,7 +84,7 @@ static partial class Installer
 
     public static Stream Resource(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream(name); }
 
-    // Keep staging private to the elevated installation and the Windows Installer service.
+    // Isolate the source from other local accounts.
     static DirectorySecurity StagingAccess()
     {
         var acl = new DirectorySecurity();
@@ -87,6 +92,12 @@ static partial class Installer
         foreach (var sid in new[] { WellKnownSidType.BuiltinAdministratorsSid, WellKnownSidType.LocalSystemSid })
             acl.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(sid, null),
                 FileSystemRights.FullControl, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
+                PropagationFlags.None, AccessControlType.Allow));
+        // The Windows Installer client can read the source as the split-token user.
+        // Keep write permissions restricted to administrators and LocalSystem.
+        using (var identity = WindowsIdentity.GetCurrent())
+            acl.AddAccessRule(new FileSystemAccessRule(identity.User, FileSystemRights.Read,
+                InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
                 PropagationFlags.None, AccessControlType.Allow));
         return acl;
     }
@@ -182,6 +193,7 @@ static partial class Installer
     {
         lock (gate) progress = 0;
         from = to = 0;
+        Diagnostic = ErrorTitle = null;
         RestartRequired = false;
         string priorCode;
         var prior = Installed(out priorCode);
@@ -193,6 +205,8 @@ static partial class Installer
         Step = "Préparation des fichiers";
         var folder = Path.Combine(windows, "Temp", "nawflix-" + Guid.NewGuid().ToString("N"));
         var package = Path.Combine(folder, "Nawflix.msi");
+        var log = Path.Combine(folder, "WindowsInstaller.log");
+        var diagnostics = new InstallDiagnostics(prior != null);
         try
         {
             Directory.CreateDirectory(folder, StagingAccess());
@@ -208,8 +222,19 @@ static partial class Installer
                 }
                 Phase(.12, .97, "Installation de Lounge");
                 // Le MSI gère la montée de version. Aucune désinstallation séparée.
-                var code = Msi(delegate { return MsiInstallProductW(package, "REBOOT=ReallySuppress JP_INSTALL_STARTMENU_SHORTCUT=1 JP_INSTALL_DESKTOP_SHORTCUT=1"); });
-                if (code != 0 && code != 3010) return Problem(code);
+                var code = diagnostics.Monitor(log, delegate {
+                    return Msi(delegate {
+                        return MsiInstallProductW(package, "REBOOT=ReallySuppress JP_INSTALL_STARTMENU_SHORTCUT=1 JP_INSTALL_DESKTOP_SHORTCUT=1");
+                    });
+                });
+                if (code != 0 && code != 3010)
+                {
+                    diagnostics.LastProgress = (int)Math.Floor(Progress * 100);
+                    Diagnostic = diagnostics.Report(code);
+                    ErrorTitle = "Installation interrompue · " + code +
+                        (diagnostics.Detail > 0 ? " / " + diagnostics.Detail : "");
+                    return diagnostics.Help(code);
+                }
                 RestartRequired = code == 3010;
             }
             Step = "Vérification de l’installation";
@@ -221,14 +246,14 @@ static partial class Installer
         catch (Exception error) { return "L'installation n'a pas marché : " + error.Message; }
         finally
         {
-            try { File.Delete(package); Directory.Delete(folder); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            foreach (var file in new[] { log, package })
+                try { File.Delete(file); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            try { Directory.Delete(folder); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
         }
-    }
-
-    static string Problem(int code)
-    {
-        if (code == 1618) return "Une autre installation est en cours sur l'ordinateur. Attends un peu, puis recommence.";
-        return "L'installation n'a pas marché (code " + code + "). Tes réglages sont toujours là.";
     }
 
     public static void Launch()
