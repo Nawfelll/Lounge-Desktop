@@ -6,16 +6,11 @@
 
 **Nawflix devient Lounge.** Prépare une soirée avec tes amis, retrouve tes films sur grand écran et regarde le même épisode à distance avec Lounge Together. Une application libre et gratuite pour Windows x64, développée par Nawfel.
 
-## Télécharger Lounge pour Windows
+## Windows x64
 
-| Sur ton PC | Fichier à lancer |
-| --- | --- |
-| Première installation | **[Installer Lounge 3.0.0](https://github.com/Nawfelll/Lounge-Desktop/releases/download/v3.0.0/Lounge-Installation-3.0.0-Windows-x64.exe)** |
-| Nawflix ou Lounge est déjà installé | **[Mettre à jour vers Lounge 3.0.0](https://github.com/Nawfelll/Lounge-Desktop/releases/download/v3.0.0/Lounge-MAJ-3.0.0-Windows-x64.exe)** |
+**Téléchargements Windows suspendus.** Microsoft Defender a signalé l’installateur 3.0.0 comme cheval de Troie lors d’un téléchargement. Le diagnostic reste ouvert. Par précaution, les deux EXE ont été retirés. Ne lance ni l’installation ni la mise à jour. Laisse la protection active et ne restaure pas le fichier.
 
-Choisis un seul fichier. Les deux EXE contiennent la même application. Moka accompagne l’installation et la mise à jour. Windows peut afficher un avertissement, les fichiers ne sont pas signés.
-
-Le numéro **3.6.0** dans les programmes installés correspond au paquet technique de la V3. Il permet de mettre à jour les alphas 3.5.x. L’application affiche **3.0.0** et réutilise le dossier Nawflix.
+Si tu as déjà exécuté un de ces fichiers, lance une [analyse complète avec Sécurité Windows](https://support.microsoft.com/fr-fr/windows/security/threat-malware-protection/virus-and-threat-protection-in-the-windows-security-app) et consulte [l’historique de protection](https://support.microsoft.com/fr-fr/windows/security/windows-security/protection-history-in-the-windows-security-app).
 
 ## Dans le salon
 
@@ -49,10 +44,6 @@ Prévois un JDK 21, Git LFS, Visual Studio avec les outils C++, le SDK WebView2 
 ```powershell
 git lfs pull
 .\gradlew.bat :composeApp:packageReleaseMsi --no-configuration-cache
-Copy-Item .\composeApp\build\compose\binaries\main-release\msi\Nawflix-3.6.0.msi .\Lounge.msi
-cscript.exe //nologo .\scripts\windows-updater\LoungeLabels.vbs "$PWD\Lounge.msi"
-.\scripts\windows-updater\build-fx.ps1 -Version 3.0.0 -Msi "$PWD\Lounge.msi" -Out "$PWD\Lounge-Installation.exe" -Installer
-.\scripts\windows-updater\build-fx.ps1 -Version 3.0.0 -Msi "$PWD\Lounge.msi" -Out "$PWD\Lounge-MAJ.exe"
 ```
 
 ## Crédits et licence
