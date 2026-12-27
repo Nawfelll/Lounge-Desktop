@@ -50,7 +50,8 @@ actual object AppUpdaterPlatform {
     // access to /app and the manifest grants no talk-name for the host Flatpak
     // service, so the update belongs to the user's store, not to this dialog.
     actual val isSupported: Boolean
-        get() = currentOs != DesktopUpdaterOs.UNKNOWN && linuxInstallMethod != LinuxInstallMethod.FLATPAK
+        get() = currentOs != DesktopUpdaterOs.WINDOWS &&
+            currentOs != DesktopUpdaterOs.UNKNOWN && linuxInstallMethod != LinuxInstallMethod.FLATPAK
 
     actual val releaseSource: AppUpdateReleaseSource = AppUpdateReleaseSource(
         owner = "Nawfelll",
@@ -89,6 +90,7 @@ actual object AppUpdaterPlatform {
         onProgress: (downloadedBytes: Long, totalBytes: Long?) -> Unit,
     ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
+            check(currentOs != DesktopUpdaterOs.WINDOWS) { "Les téléchargements Windows sont suspendus." }
             clearDir(updatesDir())
             val safeName = assetName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
             val destination = File(updatesDir(), safeName)
@@ -138,11 +140,12 @@ actual object AppUpdaterPlatform {
         }
     }
 
-    actual fun canInstallDownloadedUpdate(): Boolean = true
+    actual fun canInstallDownloadedUpdate(): Boolean = currentOs != DesktopUpdaterOs.WINDOWS
 
     actual fun openInstallPermissionSettings() = Unit
 
     actual fun installDownloadedUpdate(path: String): Result<Unit> = runCatching {
+        check(canInstallDownloadedUpdate()) { "Les installations Windows sont suspendues." }
         val updateFile = File(path)
         check(updateFile.exists()) { runBlocking { getString(Res.string.updates_downloaded_file_missing) } }
 

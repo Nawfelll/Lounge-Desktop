@@ -894,9 +894,16 @@ fun HomeScreen(
         onFirstCatalogRendered?.invoke()
     }
 
-    LaunchedEffect(watchedUiState.items.size, watchProgressUiState.entries.size, addonManifestsLoading, activeProfileId) {
+    // Finishing an existing title changes neither the history size nor the number of sources.
+    // Ignore playhead ticks but refresh on completion, a replaced source or a change of profile.
+    val recommendationProgress = remember(watchProgressUiState.entries) {
+        watchProgressUiState.entries.map { it.parentMetaId to (it.videoId to it.isEffectivelyCompleted) }
+    }
+    LaunchedEffect(watchedUiState.items, recommendationProgress, metaProviderReadinessKey, activeProfileId) {
         if (!addonManifestsLoading) {
-            com.nuvio.app.nawflix.Recommendations.refresh(watchedUiState.items, watchProgressUiState.entries, enabledAddons.size)
+            com.nuvio.app.nawflix.Recommendations.refresh(
+                watchedUiState.items, watchProgressUiState.entries, enabledAddons.size, metaProviderReadinessKey.hashCode()
+            )
         }
     }
 

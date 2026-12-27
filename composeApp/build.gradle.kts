@@ -481,9 +481,11 @@ val desktopReleaseVersionCode = (
 // Private Windows builds reached MSI 3.5.1 before the public V3.
 val desktopReleasePackageVersion = jpackageCompatibleVersion(desktopReleaseVersionName).let { version ->
     val parts = version.split('.')
-    if (System.getProperty("os.name").startsWith("Windows") && parts[0] == "3")
-        "3." + (parts[1].toInt() + 6) + "." + parts[2]
-    else version
+    if (System.getProperty("os.name").startsWith("Windows") && parts[0] == "3") {
+        // 3.6.0 is the withdrawn 3.0.0. Revision 2 takes 3.6.1 and later patches advance from there.
+        val offset = if (parts[1] == "0" && desktopReleaseVersionCode >= 27) 1 else 0
+        "3." + (parts[1].toInt() + 6) + "." + (parts[2].toInt() + offset)
+    } else version
 }
 val windowsMsiUpgradeUuid = "9431c160-1b9e-416d-bba0-19575de299eb"
 val iosDistribution = (

@@ -23,8 +23,8 @@ using System.Windows.Shell;
 #endif
 [assembly: AssemblyProduct("Lounge")]
 [assembly: AssemblyCompany("Nawfel")]
-[assembly: AssemblyVersion(App.Number + ".0")]
-[assembly: AssemblyFileVersion(App.Number + ".0")]
+[assembly: AssemblyVersion(App.FileNumber)]
+[assembly: AssemblyFileVersion(App.FileNumber)]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2")]
 
 static partial class App
@@ -43,8 +43,8 @@ static partial class App
 
     static int Start(string[] args)
     {
-        if (args.Length == 2 && args[0] == "/extraire") { Installer.Extract(args[1]); return 0; }
 #if DEMO
+        if (args.Length == 2 && args[0] == "/extraire") { Installer.Extract(args[1]); return 0; }
         if (args.Length == 2 && args[0] == "/copie") return Installer.Probe(args[1]);
         var group = "Nawflix.Test." + Number;
 #else
@@ -266,11 +266,14 @@ sealed partial class UpdaterWindow : Window
 #endif
         var target = new Version(App.PackageNumber);
         opens = installed != null && installed >= target;
-        string label = installed != null && installed.Major == 3 && installed.Minor >= 6
+        string label = installed != null && installed.Major == 3 && installed.Minor == 6
+            ? (installed.Build == 0 ? "3.0.0" : installed.Build == 1 ? "3.0.0 R2" : "3.0." + (installed.Build - 1))
+            : installed != null && installed.Major == 3 && installed.Minor > 6
             ? "3." + (installed.Minor - 6) + "." + installed.Build : Convert.ToString(installed);
+        string displayVersion = App.FileNumber == "3.0.0.2" ? "3.0.0 R2" : App.Number;
         if (opens) Say("Lounge est déjà à jour", "La version " + label + " est installée sur ce PC.", "Ouvrir Lounge");
-        else if (installed == null) Say("Bienvenue sur Lounge", "Version " + App.Number + "   ·   Windows 64 bits", "Installer Lounge");
-        else Say("Passe à Lounge " + App.Number, "Version actuelle " + label + "  ·  Tes réglages et tes playlists seront conservés.", "Mettre à jour");
+        else if (installed == null) Say("Bienvenue sur Lounge", "Version " + displayVersion + "   ·   Windows 64 bits", "Installer Lounge");
+        else Say("Passe à Lounge " + displayVersion, "Version actuelle " + label + "  ·  Tes réglages et tes playlists seront conservés.", "Mettre à jour");
         Apply();
     }
     bool opens;

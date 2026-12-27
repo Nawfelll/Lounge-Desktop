@@ -8,6 +8,8 @@
 
 ## Windows x64
 
+[Suivi de l’alerte et vérifications avant remise en ligne](SECURITE-WINDOWS.md)
+
 **Téléchargements Windows suspendus.** Microsoft Defender a signalé l’installateur 3.0.0 comme cheval de Troie lors d’un téléchargement. Le diagnostic reste ouvert. Par précaution, les deux EXE ont été retirés. Ne lance ni l’installation ni la mise à jour. Laisse la protection active et ne restaure pas le fichier.
 
 Si tu as déjà exécuté un de ces fichiers, lance une [analyse complète avec Sécurité Windows](https://support.microsoft.com/fr-fr/windows/security/threat-malware-protection/virus-and-threat-protection-in-the-windows-security-app) et consulte [l’historique de protection](https://support.microsoft.com/fr-fr/windows/security/windows-security/protection-history-in-the-windows-security-app).

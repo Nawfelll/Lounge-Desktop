@@ -2,6 +2,9 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Security.AccessControl;
+using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
@@ -76,10 +79,33 @@ static partial class Installer
 
     public static Stream Resource(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream(name); }
 
+    // Keep staging private to the elevated installation and the Windows Installer service.
+    static DirectorySecurity StagingAccess()
+    {
+        var acl = new DirectorySecurity();
+        acl.SetAccessRuleProtection(true, false);
+        foreach (var sid in new[] { WellKnownSidType.BuiltinAdministratorsSid, WellKnownSidType.LocalSystemSid })
+            acl.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(sid, null),
+                FileSystemRights.FullControl, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
+                PropagationFlags.None, AccessControlType.Allow));
+        return acl;
+    }
+
+    // Detect a damaged or swapped payload before closing Lounge. This is separate from signing.
+    internal static void VerifyPackage(Stream file, string expected)
+    {
+        using (var sha = SHA256.Create())
+        {
+            var actual = BitConverter.ToString(sha.ComputeHash(file)).Replace("-", "");
+            if (!String.Equals(actual, expected, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Le paquet Windows ne correspond pas à la version prévue. Installation annulée.");
+        }
+    }
+
     public static void Extract(string target)
     {
         using (var source = Resource("Nawflix.msi"))
-        using (var file = File.Create(target))
+        using (var file = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None))
         {
             var buffer = new byte[1 << 20];
             long done = 0; int read;
@@ -169,18 +195,23 @@ static partial class Installer
         var package = Path.Combine(folder, "Nawflix.msi");
         try
         {
-            Directory.CreateDirectory(folder);
+            Directory.CreateDirectory(folder, StagingAccess());
             Extract(package);
-            if (prior != null || File.Exists(AppPath))
+            // Lock out writers and deletion through verification and the MSI transaction.
+            using (var locked = new FileStream(package, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
-                Step = "Fermeture de Lounge";
-                if (!CloseNawflix()) return "Lounge est encore ouvert. Ferme-le, puis clique sur Réessayer.";
+                VerifyPackage(locked, App.ExpectedMsi);
+                if (prior != null || File.Exists(AppPath))
+                {
+                    Step = "Fermeture de Lounge";
+                    if (!CloseNawflix()) return "Lounge est encore ouvert. Ferme-le, puis clique sur Réessayer.";
+                }
+                Phase(.12, .97, "Installation de Lounge");
+                // Le MSI gère la montée de version. Aucune désinstallation séparée.
+                var code = Msi(delegate { return MsiInstallProductW(package, "REBOOT=ReallySuppress JP_INSTALL_STARTMENU_SHORTCUT=1 JP_INSTALL_DESKTOP_SHORTCUT=1"); });
+                if (code != 0 && code != 3010) return Problem(code);
+                RestartRequired = code == 3010;
             }
-            Phase(.12, .97, "Installation de Lounge");
-            // Le MSI gère la montée de version. Aucune désinstallation séparée.
-            var code = Msi(delegate { return MsiInstallProductW(package, "REBOOT=ReallySuppress JP_INSTALL_STARTMENU_SHORTCUT=1 JP_INSTALL_DESKTOP_SHORTCUT=1"); });
-            if (code != 0 && code != 3010) return Problem(code);
-            RestartRequired = code == 3010;
             Step = "Vérification de l’installation";
             if (!RestartRequired && (Installed(out priorCode) != target || !File.Exists(AppPath)))
                 return "Windows n’a pas confirmé l’installation. Réessaie depuis cet ordinateur.";

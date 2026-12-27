@@ -38,7 +38,16 @@ object Recommendations {
 
     /** Null while nothing was watched yet: the home page then keeps its usual rows. */
     val home: StateFlow<RecommendedHome?> = _home.asStateFlow()
-    private var builtFor: String? = null
+    private data class HistoryKey(
+        val profile: Int,
+        val sources: Int,
+        val titles: List<String>,
+        val episodes: Map<String, Set<Pair<Int, Int>>>,
+        val started: Set<String>,
+        val wholeSeries: Set<String>
+    )
+    private var builtFor: HistoryKey? = null
+    private var activeProfile: Int? = null
     private var reasons: Map<String, String> = emptyMap()
 
     /** Why a title of the home page is there, null if it is not a recommendation. */
@@ -75,6 +84,7 @@ object Recommendations {
         watched: List<WatchedItem>,
         progress: List<WatchProgressEntry>,
         addons: Int,
+        sources: Int,
     ) = withContext(Dispatchers.Default) {
         // What was liked: films seen to the end (a film dropped half way was not),
         // series of which half a season was seen.
@@ -97,8 +107,14 @@ object Recommendations {
             .filter { it.type == "movie" || it.type == "series" }
             .sortedByDescending { it.at }
             .distinctBy { it.type + ":" + it.id }
-        val signature = "${ProfileRepository.activeProfileId}|$addons|${seen.size}|${episodes.values.sumOf { it.size }}|" +
-            seen.take(5).joinToString { it.id }
+        val profile = ProfileRepository.activeProfileId
+        if (activeProfile != profile) {
+            activeProfile = profile
+            builtFor = null
+            reasons = emptyMap()
+            _home.value = null
+        }
+        val signature = HistoryKey(profile, sources, seen.map { it.type + ":" + it.id }, episodes, started.toSet(), wholeSeries)
         if (signature == builtFor) return@withContext
         if (seen.isEmpty() || addons == 0) {
             _home.value = null
@@ -137,7 +153,7 @@ object Recommendations {
         val shown = mutableSetOf<String>()
         fun add(key: String, title: String, type: String, items: List<MetaPreview>) {
             val fresh = items.filter { it.id !in shown }.take(ROW)
-            if (fresh.size < 4) return
+            if (fresh.isEmpty()) return
             shown += fresh.map { it.id }
             sections += HomeCatalogSection(
                 key = "reco_$key",
@@ -192,10 +208,11 @@ object Recommendations {
                 }
             }
         }
+        if (ProfileRepository.activeProfileId != profile) return@withContext
         reasons = why
         val hero = sections.take(2).flatMap { it.items.take(4) }.filter { it.banner != null }
         _home.value = if (sections.isEmpty()) null else RecommendedHome(hero, sections)
-        builtFor = signature
+        builtFor = signature.takeIf { sections.isNotEmpty() }
     }
 }
 
