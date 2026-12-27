@@ -20,13 +20,17 @@ internal object LoungeInstallation {
 
     internal fun component(local: Path, launcher: Path, release: String): Path? {
         if (!release.matches(Regex("""[0-9]+\.[0-9]+\.[0-9]+"""))) return null
-        val root = local.resolve("Programs").resolve("Lounge Desktop").resolve(release)
+        val test = release=="3.0.4" && launcher.parent?.fileName?.toString()=="$release - Test synchro"
+        val root = local.resolve("Programs").resolve("Lounge Desktop").resolve(if(test)"$release - Test synchro" else release)
         if (!root.isAbsolute || launcher != root.resolve("Lounge.exe")) return null
         val tool = root.resolve("app").resolve("Lounge.Maintenance.exe")
         val marker = root.resolve(".lounge-install")
         if (listOf(tool, launcher, marker).any { !Files.isRegularFile(it, NOFOLLOW_LINKS) ||
                 it.toRealPath() != it.toAbsolutePath().normalize() }) return null
-        if (Files.size(marker) > 160 || !Files.readString(marker).startsWith("Lounge Desktop $release / ")) return null
+        if (Files.size(marker) > 160) return null
+        val identity=Files.readString(marker)
+        if (!identity.startsWith("Lounge Desktop $release / ") ||
+            test!=identity.startsWith("Lounge Desktop $release / sync-test / ")) return null
         return tool
     }
 

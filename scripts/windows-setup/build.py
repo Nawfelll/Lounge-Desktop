@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 APP = PROJECT / 'composeApp'
 OLD = HERE.parent / 'windows-portable'
-VERSION = '3.0.3'
+VERSION = '3.0.4'
 CSC = Path(os.environ['WINDIR']) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 ICON = APP / 'src/desktopMain/resources/icons/nawflix-app-icon.ico'
 NAME = f'Lounge-Installation-{VERSION}-Windows-x64.exe'
@@ -23,6 +23,8 @@ def compile_exe(work, dest, mode, resources, preview=False):
         '/reference:System.IO.Compression.dll','/out:'+str(dest)]
     src = [HERE/'Layout.cs']
     defines = ['INSTALLED']
+    if os.environ.get('LOUNGE_SYNC_TEST')=='1':
+        defines.append('SYNC_TEST')
     if mode=='test':
         flags += ['/target:exe']
         src += [HERE/'Install.cs', OLD/'PortableScope.cs', HERE/'Tests.cs']
@@ -62,7 +64,7 @@ def build(work,output):
         files[rel]=file
     if len(files)<200 or 'Lounge.exe' not in files: raise ValueError('Incomplete application')
     marker=work/'identity.txt'
-    marker.write_text('Lounge Desktop '+VERSION+' / '+digest(files[r'app\Lounge.cfg']), encoding='ascii')
+    marker.write_text('Lounge Desktop '+VERSION+(' / sync-test / ' if os.environ.get('LOUNGE_SYNC_TEST')=='1' else ' / ')+digest(files[r'app\Lounge.cfg']), encoding='ascii')
     files['.lounge-install']=marker
     def line(name,file):
         return digest(file).upper()+'\t'+str(file.stat().st_size)+'\t'+name+'\n'

@@ -57,7 +57,7 @@ internal fun selectBestUpdateAsset(
     } ?: updateAssets.first()
 }
 
-// Browser handoff only. The client never executes a downloaded setup program.
+// The only Windows file the app downloads and runs: the release's own installer.
 internal fun windowsSetupUrl(tag: String): String? {
     val version = Regex("""v([0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6})""").matchEntire(tag)?.groupValues?.get(1) ?: return null
     if (!VersionUtils.isRemoteNewer(version, "3.0.2")) return null

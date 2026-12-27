@@ -89,7 +89,8 @@ actual object AppUpdaterPlatform {
         onProgress: (downloadedBytes: Long, totalBytes: Long?) -> Unit,
     ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
-            check(currentOs != DesktopUpdaterOs.WINDOWS) { "Les téléchargements Windows sont suspendus." }
+            // Windows runs what it downloads: only this project's own release files.
+            if (currentOs == DesktopUpdaterOs.WINDOWS) require(assetUrl.startsWith(officialDownloads))
             clearDir(updatesDir())
             val safeName = assetName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
             val destination = File(updatesDir(), safeName)
@@ -127,6 +128,8 @@ actual object AppUpdaterPlatform {
                     error(runBlocking { getString(Res.string.updates_download_failed) })
                 }
 
+                if (currentOs == DesktopUpdaterOs.WINDOWS) verifyChecksum(assetUrl, assetName, tempFile)
+
                 if (!tempFile.renameTo(destination)) {
                     tempFile.copyTo(destination, overwrite = true)
                     tempFile.delete()
@@ -139,14 +142,39 @@ actual object AppUpdaterPlatform {
         }
     }
 
-    actual fun canInstallDownloadedUpdate(): Boolean = currentOs != DesktopUpdaterOs.WINDOWS
+    actual fun canInstallDownloadedUpdate(): Boolean = true
+
+    private const val officialDownloads = "https://github.com/Nawfelll/Lounge-Desktop/releases/download/v"
+
+    private fun verifyChecksum(assetUrl: String, assetName: String, file: File) {
+        val request = HttpRequest.newBuilder()
+            .uri(URI(assetUrl.substringBeforeLast('/') + "/SHA256-Windows.txt")).GET().build()
+        val response = desktopUpdaterHttpClient.send(request, HttpResponse.BodyHandlers.ofString())
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(1 shl 16)
+            while (true) {
+                val read = input.read(buffer)
+                if (read <= 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        val actual = digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
+        check(response.statusCode() == 200 && response.body().trim().equals("$actual  $assetName", ignoreCase = true)) {
+            "La mise à jour téléchargée n’a pas pu être vérifiée."
+        }
+    }
 
     actual fun openInstallPermissionSettings() = Unit
 
     actual fun installDownloadedUpdate(path: String): Result<Unit> = runCatching {
-        check(canInstallDownloadedUpdate()) { "Les installations Windows sont suspendues." }
         val updateFile = File(path)
         check(updateFile.exists()) { runBlocking { getString(Res.string.updates_downloaded_file_missing) } }
+        if (currentOs == DesktopUpdaterOs.WINDOWS) {
+            // The installer waits for this process, installs, then reopens Lounge.
+            ProcessBuilder(updateFile.absolutePath, "--update", ProcessHandle.current().pid().toString()).start()
+            exitProcess(0)
+        }
 
         launchInstaller(updateFile)
         scheduleAppExit()

@@ -29,7 +29,7 @@ class Tests {
             var marker=Path.Combine(target,Layout.Marker);
             var config=Path.Combine(target,@"app\Lounge.cfg");
             var helper=Path.Combine(target,Layout.Component);
-            var link=Path.Combine(Environment.CurrentDirectory,"Lounge "+Layout.Version+".lnk");
+            var link=Path.Combine(Environment.CurrentDirectory,"Lounge "+Layout.InstallId+".lnk");
             File.WriteAllText(neighbour,"keep");
             File.WriteAllText(user,"keep");
             ExpectFailure(()=>Install.Run(p=>{}),"refuse occupied directory");

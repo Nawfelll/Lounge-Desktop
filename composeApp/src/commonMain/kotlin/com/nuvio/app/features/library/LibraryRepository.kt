@@ -352,6 +352,32 @@ object LibraryRepository {
         return snapshot.items
     }
 
+    // Apply only explicit web edits to the active local list. No provider writes.
+    internal fun applyLoungeEdits(profileId:Int,edits:List<Pair<LibraryItem,Boolean>>){
+        val current=cinemaEntries(profileId).associateBy { it.type to it.id }.toMutableMap()
+        check(ProfileRepository.activeProfileId==profileId)
+        var changed=false
+        for((item,removed) in edits){
+            val key=item.type to item.id
+            val previous=current[key]
+            if(removed){
+                if(previous==null || previous.savedAtEpochMs>item.savedAtEpochMs)continue
+                localState.remove(item.id,item.type)
+                current.remove(key)
+            }else{
+                if(previous!=null && previous.savedAtEpochMs>=item.savedAtEpochMs)continue
+                val value=previous?.copy(savedAtEpochMs=item.savedAtEpochMs)?:item
+                localState.upsert(value)
+                current[key]=value
+            }
+            changed=true
+        }
+        if(changed){
+            persist(localState.snapshot())
+            publish()
+        }
+    }
+
     internal fun addCinemaEntries(profileId:Int,items:List<LibraryItem>){
         val existing=cinemaEntries(profileId).map{it.type to it.id}.toHashSet()
         check(ProfileRepository.activeProfileId==profileId)

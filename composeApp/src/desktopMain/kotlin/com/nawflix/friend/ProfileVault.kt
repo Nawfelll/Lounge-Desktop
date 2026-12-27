@@ -156,7 +156,7 @@ internal fun linkedOwner(account:String)=folder.getString(marker(account))?.subs
 internal fun bindPlayback(account:String,head:VaultHead){
     folder.putString(marker(account),head.owner+"|"+head.version+"|"+head.stamp)
 }
-private val syncLock=Mutex()
+internal val syncLock=Mutex()
 private fun playbackAccount(active:NuvioProfile):String?{
     val auth=AuthRepository.state.value as? AuthState.Authenticated ?:return null
     if(auth.userId!=active.userId)return null

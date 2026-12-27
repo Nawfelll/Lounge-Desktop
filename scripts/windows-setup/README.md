@@ -1,6 +1,6 @@
-# Lounge 3.0.3 pour Windows x64
+# Lounge 3.0.4 pour Windows x64
 
-Le seul fichier à distribuer est `Lounge-Installation-3.0.3-Windows-x64.exe`. Le lanceur dépend de son environnement Java et ne fonctionne pas isolément.
+Le seul fichier à distribuer est `Lounge-Installation-3.0.4-Windows-x64.exe`. Le lanceur dépend de son environnement Java et ne fonctionne pas isolément.
 
 ## Construction
 
@@ -9,7 +9,7 @@ Depuis la racine du dépôt, sur Windows x64 avec JDK 21, .NET Framework 4.8, Py
 ```powershell
 $work = Join-Path $env:TEMP ("lounge-build-" + [guid]::NewGuid())
 $out = Join-Path $work "out"
-.\gradlew.bat "-Plounge.windows.setup=true" "-Pnuvio.desktop.versionName=3.0.3" "-Pnuvio.desktop.versionCode=30" :composeApp:createReleaseDistributable :composeApp:desktopTest --tests "*LoungeInstallationTest" --tests "*PortableNoticeTest" --tests "*LoungeHostTest" --tests "*AppUpdaterRepositoryTest"
+.\gradlew.bat "-Plounge.windows.setup=true" "-Pnuvio.desktop.versionName=3.0.4" "-Pnuvio.desktop.versionCode=31" :composeApp:createReleaseDistributable :composeApp:desktopTest --tests "*LoungeInstallationTest" --tests "*PortableNoticeTest" --tests "*LoungeHostTest" --tests "*AppUpdaterRepositoryTest"
 python scripts/windows-setup/build.py preview $work $out
 python scripts/windows-setup/build.py build $work $out
 python scripts/windows-setup/build.py test $work $out
@@ -19,12 +19,12 @@ La commande de test ouvre le contenu du véritable paquet, vérifie les empreint
 
 ## Périmètre
 
-- Installation pour le compte courant dans `%LOCALAPPDATA%\Programs\Lounge Desktop\3.0.3`. Aucun droit administrateur demandé. Le chemin n’est pas saisi par l’utilisateur.
+- Installation pour le compte courant dans `%LOCALAPPDATA%\Programs\Lounge Desktop\3.0.4`. Aucun droit administrateur demandé. Le chemin n’est pas saisi par l’utilisateur.
 - Les fichiers sont vérifiés dans un dossier de préparation avant son renommage. Un dossier cible déjà présent est accepté seulement si tous les composants correspondent. Aucune fusion ni suppression de l’ancienne installation.
 - Un raccourci apparaît dans le menu Démarrer. Une entrée par version est déclarée sous HKCU. Les applications installées de Windows peuvent appeler `Lounge.exe --uninstall`.
 - **Paramètres → Lounge → Sur ce PC → Désinstaller Lounge** fonctionne sans compte. La confirmation est obligatoire. En cas d’annulation, la fenêtre reste ouverte. Après confirmation, l’application se ferme normalement et le composant de maintenance attend sa fermeture.
 - Le composant privé est lancé depuis un dossier temporaire pour libérer les fichiers de l’application. Une copie temporaire peut subsister si le processus principal s’arrête avant son nettoyage.
 - Le composant utilise le repère intégré, une liste interne et les empreintes des fichiers. Les fichiers modifiés sont conservés. Les liens, les fichiers verrouillés et les emplacements inattendus interrompent le contrôle. Seuls des dossiers vides peuvent être retirés. Aucun chemin de suppression ne peut être fourni en argument.
-- L’ancien MSI n’est jamais invoqué. Les comptes, leur stockage, les répertoires partagés et les installations antérieures restent à part. Les notifications ouvrent le téléchargement officiel dans le navigateur, sans exécuter le fichier.
+- L’ancien MSI n’est jamais invoqué. Les comptes, leur stockage, les répertoires partagés et les installations antérieures restent à part. Depuis la 3.0.4, Lounge télécharge l’installeur de la nouvelle version publiée, vérifie son empreinte, le lance avec `--update` puis redémarre. Il attend la fin du film en cours.
 
 Le fichier d’empreinte est destiné au contrôle d’intégrité. Le binaire de cette édition est non signé.

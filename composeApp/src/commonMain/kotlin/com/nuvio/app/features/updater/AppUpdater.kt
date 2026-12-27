@@ -15,10 +15,16 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
+
+/** An update never closes Lounge in the middle of a film. */
+object UpdateGate {
+    val playing = MutableStateFlow(false)
+}
 
 data class AppUpdate(
     val tag: String,
@@ -138,6 +144,8 @@ class AppUpdaterController internal constructor(
                 if (showNoUpdateFeedback && !remoteNewer) {
                     NuvioToastController.show(noUpdateMessage(channel))
                 }
+                // Windows: nothing to click, download and install straight away.
+                if (shouldShowDialog && AppUpdaterPlatform.assetSelector.windowsSetup) downloadUpdate()
             }.onFailure { error ->
                 _uiState.update { state ->
                     state.copy(
@@ -257,6 +265,14 @@ class AppUpdaterController internal constructor(
         val updatePath = _uiState.value.downloadedUpdatePath ?: return
         if (!AppUpdaterPlatform.canInstallDownloadedUpdate()) {
             _uiState.update { state -> state.copy(showInstallPermissionDialog = true, showDialog = true) }
+            return
+        }
+
+        if (UpdateGate.playing.value) {
+            scope.launch {
+                UpdateGate.playing.first { !it }
+                installDownloadedUpdate()
+            }
             return
         }
 

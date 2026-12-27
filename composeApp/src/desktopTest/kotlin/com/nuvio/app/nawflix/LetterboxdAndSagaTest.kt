@@ -18,6 +18,21 @@ class LetterboxdAndSagaTest {
     }
 
     @Test
+    fun personalSectionsAndRewatchesAreKeptApart(){
+        val header="Date,Name,Year,Rating,Rewatch,Watched Date,Tags\n"
+        val film="2025-11-03,\"Monsters, Inc.\",2001,4.5,Yes,2025-11-02,\"ab, cd\"\n"
+        val data=parseFilms(mapOf("watched.csv" to header+film,"diary.csv" to header+film+film,
+            "watchlist.csv" to header+"2025-11-03,Dune,2021,,,,\n","deleted/watched.csv" to header+film,
+            "lists/mine.csv" to "Letterboxd list export v7\nDate,Name\n2024-01-08,Sélection\n\n"+header+film))
+        assertEquals(4,data.size)
+        assertEquals(listOf(LetterboxdFilm("Monsters, Inc.","2001")),data.seen())
+        assertEquals("Dune",data.getValue("watchlist").single()[0])
+        assertEquals(2,data.getValue("diary").size)
+        assertEquals("2025-11-02",data.getValue("diary").first()[2])
+        assertEquals("ab, cd",data.getValue("list:Sélection").single()[5])
+    }
+
+    @Test
     fun anotherFileGivesNothing() {
         assertTrue(LetterboxdExport.films("a,b\n1,2\n").isEmpty())
     }

@@ -18,8 +18,8 @@ using System.Windows.Media.Imaging;
 #endif
 [assembly: AssemblyCompany("Nawfel")]
 [assembly: AssemblyProduct("Lounge")]
-[assembly: AssemblyVersion("3.0.3.0")]
-[assembly: AssemblyFileVersion("3.0.3.0")]
+[assembly: AssemblyVersion("3.0.4.0")]
+[assembly: AssemblyFileVersion("3.0.4.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2")]
 
 internal partial class Goodbye {
@@ -41,7 +41,7 @@ internal partial class Goodbye {
     static void Build(){
         root=new Grid{Width=840,Height=560,ClipToBounds=true};
         art=new Orbit();root.Children.Add(art);
-        Label(22,17,pink,FontWeights.Bold,"Lounge    /    "+Layout.Version).TextAlignment=TextAlignment.Left;
+        Label(22,17,pink,FontWeights.Bold,"Lounge    /    "+Layout.InstallId).TextAlignment=TextAlignment.Left;
         title=Label(306,33,Brushes.White,FontWeights.Bold,Heading);
         details=Label(365,17,soft,FontWeights.Normal,Prompt);
         path=Label(421,13,soft,FontWeights.Normal,Layout.Target);
@@ -81,7 +81,7 @@ internal partial class Goodbye {
         try {
 #if SETUP
             bool shortcuts=await Task.Run(()=>Install.Run(Report));
-            open=true;
+            open=true;installed=true;
             title.Text="Lounge est prêt";
             details.Text=shortcuts?"Lance Lounge ici ou depuis le menu Démarrer.\nPour le retirer, ouvre Paramètres → Lounge → Sur ce PC.":
                 "Lounge est installé. Windows n’a pas pu créer tous les raccourcis.\nTu peux aussi ouvrir Lounge.exe dans le dossier ci-dessous.";
@@ -115,6 +115,22 @@ internal partial class Goodbye {
         if(open){yes.Content="Ouvrir Lounge";yes.Visibility=Visibility.Visible;yes.Focus();}
         else {no.Margin=new Thickness(335,474,0,0);no.Focus();}
     }
+#if SETUP
+    static async Task Update(int client){
+        // Let the old Lounge close by itself. No process is ever killed.
+        await Task.Run(()=>{
+            try {using(var app=Process.GetProcessById(client))app.WaitForExit(60000);}catch(ArgumentException){}
+        });
+        await Start();
+        if(!installed)return;
+        try {
+            if(!Install.VerifyExisting())throw new IOException();
+            Process.Start(new ProcessStartInfo(Layout.Launcher){WorkingDirectory=Layout.Target,UseShellExecute=false});
+            window.Close();
+        } catch {details.Text="Impossible d’ouvrir Lounge. Vérifie le dossier d’installation.";}
+    }
+    static bool installed;
+#endif
     static void Tick(object sender,EventArgs args){
         bool motion=SystemParameters.ClientAreaAnimation;
         double time=clock.Elapsed.TotalSeconds;
@@ -129,14 +145,16 @@ internal partial class Goodbye {
     [STAThread]
     static int Main(string[] args){
 #if SETUP
-        if(args.Length!=0)return 1;
+        // "--update <pid>": Lounge downloaded this installer itself and is closing.
+        int waiting=0;
+        if(args.Length!=0 && (args.Length!=2 || args[0]!="--update" || !Int32.TryParse(args[1],out waiting) || waiting<1))return 1;
 #else
         if(args.Length>1 || (args.Length==1 && (!Int32.TryParse(args[0],out parent) || parent<1)))return 1;
 #endif
         Build();
 #if PREVIEW
         art.Clock=1.6;
-        path.Text=@"C:\Users\Moka\AppData\Local\Programs\Lounge Desktop\3.0.3";
+        path.Text=@"C:\Users\Moka\AppData\Local\Programs\Lounge Desktop\3.0.4";
         root.Measure(new Size(840,560));root.Arrange(new Rect(0,0,840,560));root.UpdateLayout();
         var bmp=new RenderTargetBitmap(840,560,96,96,PixelFormats.Pbgra32);
         bmp.Render(root);var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bmp));
@@ -163,6 +181,9 @@ internal partial class Goodbye {
 #endif
         };
         window.Loaded+=delegate{clock.Start();CompositionTarget.Rendering+=Tick;no.Focus();};
+#if SETUP
+        if(waiting!=0)window.Loaded+=async delegate{await Update(waiting);};
+#endif
         app.Run(window);
 #endif
         return 0;

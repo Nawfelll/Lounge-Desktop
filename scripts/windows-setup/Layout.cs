@@ -6,11 +6,16 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
 internal static class Layout {
-    public const string Version = "3.0.3";
+    public const string Version = "3.0.4";
+#if SYNC_TEST
+    public const string InstallId = Version+" - Test synchro";
+#else
+    public const string InstallId = Version;
+#endif
     public const string Component = @"app\Lounge.Maintenance.exe";
-    const string KeyName = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Lounge.Desktop." + Version;
+    const string KeyName = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Lounge.Desktop." + InstallId;
     public const string Marker = ".lounge-install";
-    public static string Target { get {return Path.Combine(Parent,Version);} }
+    public static string Target { get {return Path.Combine(Parent,InstallId);} }
     public static string Launcher {get {return Path.Combine(Target,"Lounge.exe");}}
     public static string Parent { get {
 #if FIXTURE
@@ -42,7 +47,7 @@ internal static class Layout {
             var folder=Environment.GetFolderPath(Environment.SpecialFolder.Programs);
 #endif
             if (String.IsNullOrEmpty(folder)) throw new IOException();
-            return Path.Combine(folder,"Lounge "+Version+".lnk");
+            return Path.Combine(folder,"Lounge "+InstallId+".lnk");
         }
     }
     // Never edit an existing third-party shortcut or one pointing at another installation.
@@ -57,10 +62,10 @@ internal static class Layout {
             try {
                 if(create) {
                     link.TargetPath=Launcher;link.WorkingDirectory=Target;
-                    link.Description="Lounge "+Version;link.IconLocation=Launcher+",0";
+                    link.Description="Lounge "+InstallId;link.IconLocation=Launcher+",0";
                     if(!File.Exists(path))link.Save();
                 } else if (String.Equals((string)link.TargetPath,Launcher,StringComparison.OrdinalIgnoreCase)
-                    && String.IsNullOrEmpty((string)link.Arguments) && (string)link.Description=="Lounge "+Version) {
+                    && String.IsNullOrEmpty((string)link.Arguments) && (string)link.Description=="Lounge "+InstallId) {
                     File.Delete(path);
                 }
             } finally {Marshal.FinalReleaseComObject(link);}
@@ -75,7 +80,7 @@ internal static class Layout {
                 if (key==null || (key.ValueCount!=0 && (string)key.GetValue("UninstallString")!=Command)) return false;
                 key.SetValue("UninstallString",Command);
                 key.SetValue("InstallLocation",Target);
-                key.SetValue("DisplayName","Lounge "+Version);
+                key.SetValue("DisplayName","Lounge "+InstallId);
                 key.SetValue("DisplayVersion",Version);
                 key.SetValue("Publisher","Nawfel");
                 key.SetValue("DisplayIcon","\""+Launcher+"\",0");

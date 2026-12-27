@@ -131,7 +131,7 @@ object AddonRepository {
 
             val urls = rowsByUrl.keys.toList()
             log.i { "pullFromServer() — server returned ${rows.size} addons" }
-            urls.forEachIndexed { i, u -> log.d { "  server[$i]: $u" } }
+
 
             val existingByUrl = _uiState.value.addons.associateBy(ManagedAddon::manifestUrl)
             _uiState.value = AddonsUiState(
@@ -172,7 +172,7 @@ object AddonRepository {
         if (isUsingPrimaryAddonsFromSecondaryProfile()) {
             return AddAddonResult.Error(getString(Res.string.profile_primary_addons_required))
         }
-        log.i { "addAddon() — rawUrl=$rawUrl" }
+        log.i { "Adding an extension" }
         val manifestUrl = try {
             normalizeManifestUrl(rawUrl)
         } catch (error: IllegalArgumentException) {
@@ -392,6 +392,29 @@ object AddonRepository {
                 },
             )
         }
+    }
+
+    // Take and commit immutable snapshots on the UI dispatcher. A concurrent local
+    // change or profile transition forces the mirror to recompute the next patch.
+    internal fun cloudSnapshot(slot:Int): Map<String,Boolean>? {
+        if (slot != ProfileRepository.activeProfileId || isUsingPrimaryAddonsFromSecondaryProfile()) return null
+        if (!initialized) initialize()
+        if (!initialized || currentProfileId != slot) return null
+        return _uiState.value.addons.associate { it.manifestUrl to it.enabled }
+    }
+
+    internal fun applyCloud(slot:Int, previous:Map<String,Boolean>, next:Map<String,Boolean>):Boolean {
+        if (cloudSnapshot(slot) != previous) return false
+        if (previous == next) return true
+        val existing = _uiState.value.addons.associateBy(ManagedAddon::manifestUrl)
+        cancelActiveRefreshes()
+        val updated = next.map { (url,on) ->
+            existing[url].toPendingAddon(manifestUrl=url,enabled=on).copy(enabled=on,isRefreshing=false)
+        }
+        _uiState.value = AddonsUiState(addons=updated)
+        persist()
+        updated.filter { it.enabled && it.manifest == null }.forEach { refreshAddon(it.manifestUrl) }
+        return true
     }
 
     private fun persist() {

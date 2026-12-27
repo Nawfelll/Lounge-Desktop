@@ -184,11 +184,10 @@ private fun AppUpdateBanner(
     val dividerColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)
     val debugTestComplete = state.isDebugTest && !state.isDownloading && !state.isUpdateAvailable
     val windows = AppUpdaterPlatform.assetSelector.windowsSetup && !state.isDebugTest
-    val browser = androidx.compose.ui.platform.LocalUriHandler.current
-    var browserFailed by remember(update.tag) { mutableStateOf(false) }
     val subtitle = when {
-        windows && browserFailed -> "Ouvre github.com/Nawfelll/Lounge-Desktop/releases dans ton navigateur."
-        windows -> "Télécharge l’installeur, ferme Lounge puis ouvre le fichier pour continuer."
+        windows && state.errorMessage != null -> state.errorMessage
+        windows && state.downloadedUpdatePath != null -> "Lounge va redémarrer tout seul, après ton film si tu en regardes un."
+        windows -> "Téléchargement " + ((state.downloadProgress ?: 0f) * 100).toInt().coerceIn(0, 100) + " %. L’installation suivra toute seule."
         state.errorMessage != null -> state.errorMessage
         state.isDownloading && state.downloadProgress != null -> stringResource(
             Res.string.updates_downloading_progress,
@@ -278,21 +277,16 @@ private fun AppUpdateBanner(
                 )
             }
 
-            if (!state.isDownloading && !debugTestComplete) {
+            if (!state.isDownloading && !debugTestComplete && (!windows || state.errorMessage != null)) {
                 Button(
-                    onClick = if (windows) ({
-                        val url = windowsSetupUrl(update.tag)
-                        if (url != null && url == update.assetUrl && runCatching { browser.openUri(url) }.isSuccess)
-                            onDismiss()
-                        else browserFailed = true
-                    }) else if (state.downloadedUpdatePath != null) onInstall else onDownload,
+                    onClick = if (state.downloadedUpdatePath != null) onInstall else onDownload,
                     enabled = state.downloadedUpdatePath != null || state.isUpdateAvailable,
                     modifier = Modifier.heightIn(min = 40.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     Text(
                         if (windows) {
-                            if (browserFailed) "Réessayer" else "Télécharger l’installeur"
+                            stringResource(Res.string.action_retry)
                         } else if (state.downloadedUpdatePath != null) {
                             stringResource(Res.string.action_install)
                         } else if (state.errorMessage != null) {

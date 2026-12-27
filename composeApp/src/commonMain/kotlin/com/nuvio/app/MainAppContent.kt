@@ -354,6 +354,9 @@ internal fun MainAppContent(
     }.collectAsStateWithLifecycle()
     var visiblePlayerEntries by remember { mutableIntStateOf(0) }
     var streamLandscapeLoadingVisible by remember(currentRoute) { mutableStateOf(false) }
+    LaunchedEffect(currentRoute is PlayerRoute || visiblePlayerEntries > 0) {
+        com.nuvio.app.features.updater.UpdateGate.playing.value = currentRoute is PlayerRoute || visiblePlayerEntries > 0
+    }
     if (currentRoute is PlayerRoute || visiblePlayerEntries > 0 || streamLandscapeLoadingVisible) {
         LockPlayerToLandscape()
         HidePlayerSystemBars()

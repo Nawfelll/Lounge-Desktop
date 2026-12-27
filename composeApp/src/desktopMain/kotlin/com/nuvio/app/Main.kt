@@ -11,6 +11,8 @@ import androidx.compose.ui.awt.SwingWindow
 import androidx.compose.ui.configureSwingGlobalsForCompose
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -136,12 +138,24 @@ fun main(args: Array<String>) {
         )
         val fullscreenController = remember { DesktopAppFullscreenController() }
 
+        val shutdownScope=rememberCoroutineScope()
+        val closing=remember{java.util.concurrent.atomic.AtomicBoolean(false)}
         SwingWindow(
             onCloseRequest = {
-                P2pStreamingEngine.shutdown()
-                DiscordPresenceManager.shutdown()
-                SentryInitializer.close()
-                exitApplication()
+                if(closing.compareAndSet(false,true))shutdownScope.launch {
+                    // A normal window close may precede the next background save.
+                    // Give pending writes a bounded chance to finish without blocking Swing.
+                    if(smokePlayerUrl==null && DesktopNawflixPlatform.playbackLinked()){
+                        val lastSave=shutdownScope.launch(kotlinx.coroutines.Dispatchers.IO){
+                            DesktopNawflixPlatform.saveLinkedProfile()
+                        }
+                        kotlinx.coroutines.withTimeoutOrNull(2500L){lastSave.join()}
+                    }
+                    P2pStreamingEngine.shutdown()
+                    DiscordPresenceManager.shutdown()
+                    SentryInitializer.close()
+                    exitApplication()
+                }
             },
             title = if (smokePlayerUrl == null) "Lounge" else "Lounge Player Smoke",
             state = windowState,

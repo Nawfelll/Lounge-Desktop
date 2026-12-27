@@ -58,7 +58,8 @@ interface NawflixPlatform {
     fun notify(title: String, message: String, folder: String? = null) = Unit
 
     /** Lets the user choose a Letterboxd export (.zip or watched.csv) and reads it. Null when nothing was chosen. */
-    suspend fun pickLetterboxdExport(): String? = null
+    fun letterboxdKey():String = "cinema_letterboxd_"+com.nuvio.app.features.profiles.ProfileRepository.activeProfileId
+    suspend fun pickLetterboxdFiles():Map<String,String> = emptyMap()
 
     /** Whether films can be read from the disks of this machine. */
     val hasDisks: Boolean

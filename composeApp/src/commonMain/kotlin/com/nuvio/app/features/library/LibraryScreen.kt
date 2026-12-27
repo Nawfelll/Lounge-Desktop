@@ -43,6 +43,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import com.nuvio.app.nawflix.LetterboxdImport
+import com.nuvio.app.nawflix.fiches
+import com.nuvio.app.nawflix.LetterboxdExport
+import com.nuvio.app.nawflix.LetterboxdFilm
+import com.nuvio.app.nawflix.FilmRows
+import com.nuvio.app.nawflix.film
+import com.nuvio.app.features.search.SearchRepository
+import androidx.compose.foundation.layout.aspectRatio
+import kotlinx.coroutines.sync.withPermit
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.runtime.getValue
@@ -95,6 +104,7 @@ import com.nuvio.app.features.servers.ServerRepository
 import com.nuvio.app.nawflix.Nawflix
 import com.nuvio.app.features.servers.isDisk
 import com.nuvio.app.features.home.components.HomePosterCard
+import com.nuvio.app.core.ui.secondaryClick
 import com.nuvio.app.features.home.components.HomeSkeletonRow
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.tracking.TrackingRefreshIntent
@@ -166,6 +176,24 @@ fun LibraryScreen(
             ?: LibraryViewMode.Saved
     }
     var showsDiskTree by rememberSaveable { mutableStateOf(false) }
+    val movieMode = sourceMode==LibraryViewMode.Seen || sourceMode==LibraryViewMode.Watchlist || sourceMode==LibraryViewMode.Letterboxd
+    val lbVersion by LetterboxdImport.version.collectAsStateWithLifecycle()
+    val lbKey = Nawflix.platform.letterboxdKey()
+    var selectedFilter by rememberSaveable(lbKey){mutableStateOf("ratings")}
+    val lbData=remember(lbVersion,lbKey,movieMode){if(movieMode)LetterboxdImport.read(lbKey) else emptyMap()}
+    val lbFilter=selectedFilter.takeIf{!lbData[it].isNullOrEmpty()}
+        ?:lbTabs(lbData).keys.firstOrNull{!lbData[it].isNullOrEmpty()}?:selectedFilter
+    val lbProgress by com.nuvio.app.features.watchprogress.WatchProgressRepository.uiState.collectAsStateWithLifecycle()
+    val cinema=remember(movieMode,sourceMode,lbFilter,lbData,watchedUiState.items,lbProgress.entries){
+        if(!movieMode)emptyList() else {
+            val seen=watchedUiState.items.filter{it.type=="movie"&&it.name.isNotBlank()}.sortedByDescending{it.markedAtEpochMs}.map{
+                MetaPreview(it.id,"movie",it.name,poster=it.poster,releaseInfo=it.releaseInfo)
+            }+lbProgress.entries.filter{it.isCompleted&&it.parentMetaType=="movie"}.map{
+                MetaPreview(it.parentMetaId,"movie",it.title,poster=it.poster)
+            }
+            filmShelf(sourceMode,lbFilter,lbData,seen.distinctBy{it.id})
+        }
+    }
     val diskTree = if (sourceMode != LibraryViewMode.Servers) null else Nawflix.platform.rememberDiskTree { onPreviewClick?.invoke(it) }
     var serverShelves by remember { mutableStateOf<List<LibraryServerShelf>?>(null) }
     var serverShelvesRequest by remember { mutableStateOf(0) }
@@ -414,7 +442,29 @@ fun LibraryScreen(
                 }
             }
 
-            if (sourceMode == LibraryViewMode.Cloud) {
+            if (movieMode) {
+                item {
+                    Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                        if(sourceMode==LibraryViewMode.Letterboxd){
+                            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                                for((key,name) in lbTabs(lbData))if(!lbData[key].isNullOrEmpty())LibraryChip(name,lbFilter==key,onClick={selectedFilter=key})
+                            }
+                        }
+                        Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+                            Text(if(cinema.size==1)"1 titre" else "${cinema.size} titres",color=Color.White)
+                            LibraryChip("Importer Letterboxd",false,onClick={LetterboxdImport.start()})
+                        }
+                        val feedback by LetterboxdImport.status.collectAsStateWithLifecycle()
+                        Text(feedback?:"ZIP ou CSV · Les données cinéma sont synchronisées avec ton profil Lounge lié, y compris les critiques.",color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                items(cinema.chunked(5)){row->
+                    Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=10.dp),horizontalArrangement=Arrangement.spacedBy(16.dp)){
+                        for(film in row)Column(Modifier.weight(1f)){FilmEntry(film,onPreviewClick,onPosterClick)}
+                        repeat(5-row.size){Spacer(Modifier.weight(1f))}
+                    }
+                }
+            } else if (sourceMode == LibraryViewMode.Cloud) {
                 cloudLibraryContent(
                     uiState = cloudUiState,
                     selectedProviderId = selectedProviderId,
@@ -774,7 +824,7 @@ private fun LibrarySourceSwitch(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         LibraryChip(
@@ -782,6 +832,9 @@ private fun LibrarySourceSwitch(
             selected = selectedMode == LibraryViewMode.Saved,
             onClick = { onModeSelected(LibraryViewMode.Saved) },
         )
+        LibraryChip("Déjà vus",selectedMode==LibraryViewMode.Seen,onClick={onModeSelected(LibraryViewMode.Seen)})
+        LibraryChip("À voir",selectedMode==LibraryViewMode.Watchlist,onClick={onModeSelected(LibraryViewMode.Watchlist)})
+        LibraryChip("Letterboxd",selectedMode==LibraryViewMode.Letterboxd,onClick={onModeSelected(LibraryViewMode.Letterboxd)})
         LibraryChip(
             label = stringResource(Res.string.library_source_cloud),
             selected = selectedMode == LibraryViewMode.Cloud,
@@ -1259,7 +1312,7 @@ private fun CloudLibrarySkeletonRow(
 }
 
 private enum class LibraryViewMode {
-    Saved,
+    Saved, Seen, Watchlist, Letterboxd,
     Cloud,
     Servers,
 }
@@ -1412,4 +1465,73 @@ private class LibraryDisintegrationHolder {
 
         return result
     }
+}
+
+private data class FilmTile(val film:LetterboxdFilm,val preview:MetaPreview?,val seen:Boolean,val caption:String,val text:String,val pinned:Boolean=false)
+private fun lbTabs(data:FilmRows):Map<String,String> = linkedMapOf(
+    "ratings" to "Notes","diary" to "Journal","likes" to "J’aime","reviews" to "Critiques",
+    "watched" to "Films vus","watchlist" to "Watchlist"
+).apply{data.keys.filter{it.startsWith("list:")}.forEach{put(it,it.drop(5))}}
+private fun filmShelf(mode:LibraryViewMode,filter:String,data:FilmRows,seen:List<MetaPreview>):List<FilmTile>{
+    val fiches=data.fiches()
+    val pinnedIds=fiches.values.associate{it[2] to it.film()}
+    val local=seen.associateBy{pinnedIds[it.id]?:LetterboxdFilm(it.name,it.releaseInfo.orEmpty().take(4))}
+    val history=(data["watched"].orEmpty()+data["diary"].orEmpty()).sortedByDescending{it.getOrNull(2)}.distinctBy{it.film()}
+    val watched=local.keys+history.map{it.film()}
+    val ratings=data["ratings"].orEmpty().associateBy{it.film()}
+    val likes=data["likes"].orEmpty().map{it.film()}.toSet()
+    val rows=when(mode){
+        LibraryViewMode.Seen->(history+local.keys.map{listOf(it.name,it.year)}).distinctBy{it.film()}
+        LibraryViewMode.Watchlist->data["watchlist"].orEmpty().distinctBy{it.film()}
+        else->data[filter].orEmpty().let{list->when(filter){
+            "ratings"->list.sortedByDescending{it.getOrNull(3)?.toDoubleOrNull()}
+            "diary","reviews"->list.sortedByDescending{it.getOrNull(2)}
+            else->list
+        }}
+    }
+    return rows.map{row->
+        val film=row.film()
+        val stars=row.getOrNull(3)?.ifBlank{null}?:ratings[film]?.getOrNull(3)
+        val details=listOfNotNull(row.getOrNull(2),stars?.let{"★ $it"},if(film in likes)"♥" else null,
+            if(row.getOrNull(4)=="Yes")"Revu" else null,row.getOrNull(5)).filter{it.isNotBlank()}.joinToString(" · ")
+        val fiche=fiches[film]?.let{MetaPreview(it[2],it[3],it[4],poster=it[6].ifBlank{null},releaseInfo=it[5].ifBlank{null})}
+        FilmTile(film,fiche?:local[film],film in watched,details,row.getOrNull(6).orEmpty(),fiche!=null)
+    }
+}
+private val searchSlots=kotlinx.coroutines.sync.Semaphore(3)
+@Composable
+private fun FilmEntry(tile:FilmTile,open:((MetaPreview)->Unit)?,fallback:((LibraryItem)->Unit)?){
+    val film=tile.film
+    var item by remember(tile){mutableStateOf(tile.preview)}
+    var expanded by remember(tile){mutableStateOf(false)}
+    var missing by remember(tile){mutableStateOf(false)}
+    var editing by remember(tile){mutableStateOf(false)}
+    if(editing)com.nuvio.app.nawflix.LetterboxdFicheDialog(film,item,tile.pinned){editing=false}
+    LaunchedEffect(tile){
+        if(!tile.pinned&&item?.poster.isNullOrBlank()){
+            kotlinx.coroutines.delay(240)
+            try{
+                val found=searchSlots.withPermit{LetterboxdExport.match(film,SearchRepository.searchTitles(film.name))}
+                if(found!=null)item=found
+            }catch(e:kotlinx.coroutines.CancellationException){throw e}
+            catch(_:Exception){}
+            missing=item==null
+        }
+    }
+    val poster=item
+    if(poster!=null){
+        HomePosterCard(item=poster,isWatched=tile.seen,onClick={
+            if(open!=null)open(poster) else fallback?.invoke(LibraryItem(id=poster.id,type=poster.type,name=poster.name,
+                poster=poster.poster,releaseInfo=poster.releaseInfo,savedAtEpochMs=0))
+        },onLongClick={editing=true})
+    }else Box(Modifier.fillMaxWidth().aspectRatio(.667f).background(Color.White.copy(alpha=.06f),RoundedCornerShape(14.dp))
+        .secondaryClick{editing=true}.clickable{editing=true}.padding(12.dp),
+        contentAlignment=androidx.compose.ui.Alignment.Center){
+        Text(if(missing)"Fiche introuvable" else "Recherche…",color=MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Text(if(tile.pinned&&poster!=null)poster.name+" "+poster.releaseInfo.orEmpty().take(4) else film.name+" "+film.year,
+        color=Color.White,maxLines=2,overflow=TextOverflow.Ellipsis,modifier=Modifier.secondaryClick{editing=true})
+    if(tile.caption.isNotBlank())Text(tile.caption,color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.bodySmall)
+    if(tile.text.isNotBlank())Text(if(expanded)tile.text else "Lire le texte",modifier=Modifier.clickable{expanded=!expanded},
+        color=MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.bodySmall)
 }

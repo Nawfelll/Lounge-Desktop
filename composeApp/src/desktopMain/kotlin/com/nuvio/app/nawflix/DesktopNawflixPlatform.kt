@@ -2,6 +2,10 @@ package com.nuvio.app.nawflix
 
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -36,7 +40,18 @@ internal object DesktopNawflixPlatform : NawflixPlatform {
     override fun playbackLinked():Boolean=duoProfile()?.let{com.nawflix.friend.linkedOwner(it)!=null}==true
     override suspend fun saveBeforeLogout(){
         val account=duoProfile()?:return
-        if(com.nawflix.friend.linkedOwner(account)!=null)com.nawflix.friend.savePlayback(account,force=true)
+        if(com.nawflix.friend.linkedOwner(account)!=null){
+            if(load(letterboxdKey()+"_pending")=="1"){
+                fun token()=com.nawflix.friend.FriendAccess.read(duo.getString(com.nawflix.friend.friendStore(account)))?.token
+                val key=token()
+                if(key!=null){
+                    fun valid()=duoProfile()==account&&token()==key
+                    val client=com.nawflix.friend.FriendClient(com.nawflix.friend.friendDomain,key,::valid,com.nuvio.app.features.party.PartyRepository)
+                    com.nawflix.friend.mirrorLetterboxd(account,client,::valid)
+                }
+            }
+            com.nawflix.friend.savePlayback(account,force=true)
+        }
     }
 
     private fun duoProfile(): String? {
@@ -49,24 +64,85 @@ internal object DesktopNawflixPlatform : NawflixPlatform {
         return "${auth.userId}|${profile.profileIndex}"
     }
 
+    internal suspend fun saveLinkedProfile(){
+        val account=duoProfile()?:return
+        if(com.nawflix.friend.linkedOwner(account)==null)return
+        try { com.nawflix.friend.savePlayback(account) }
+        catch(e:kotlinx.coroutines.CancellationException){throw e}
+        catch(_:Exception){ /* Retain the local snapshot; retry after changes or on the idle timer. */ }
+    }
+
     @Composable
     internal fun FriendsActivity() {
         com.nawflix.friend.HistoryHost(com.nuvio.app.features.party.PartyRepository,::duoProfile) { duo.getString(it) }
         androidx.compose.runtime.LaunchedEffect(Unit){
-            while(true){
-                kotlinx.coroutines.delay(90000L)
-                val account=duoProfile()?:continue
-                if(com.nawflix.friend.linkedOwner(account)==null)continue
-                try { com.nawflix.friend.savePlayback(account) }
-                catch(e:kotlinx.coroutines.CancellationException){throw e}
-                catch(_:Exception){ /* Retry later. Logout always requires a verified save. */ }
+            // Conflate rapid player ticks without cancelling a vault commit halfway.
+            // Also back up infrequent changes (settings, add-ons) while idle.
+            launch {
+                while(true){
+                    kotlinx.coroutines.delay(90000L)
+                    saveLinkedProfile()
+                }
+            }
+            combine(
+                com.nuvio.app.features.watchprogress.WatchProgressRepository.uiState,
+                com.nuvio.app.features.library.LibraryRepository.uiState,
+                com.nuvio.app.features.watched.WatchedRepository.uiState,
+                com.nawflix.friend.FriendPresence.foreground,
+            ){_,_,_,foreground->foreground}.conflate().collect{foreground->
+                kotlinx.coroutines.delay(if(foreground)1100L else 300L)
+                saveLinkedProfile()
+                kotlinx.coroutines.delay(5600L)
             }
         }
         androidx.compose.runtime.LaunchedEffect(Unit){
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
                 fun token(a:String)=com.nawflix.friend.FriendAccess.read(duo.getString(com.nawflix.friend.friendStore(a)))?.token
+                launch {
+                    var nextLetterboxd=0L
+                    while(true){
+                        var more=false
+                        try{
+                            val account=duoProfile()
+                            val key=account?.let(::token)
+                            if(account!=null && key!=null && com.nawflix.friend.FriendPresence.foreground.value){
+                                fun valid()=duoProfile()==account && token(account)==key
+                                val client=com.nawflix.friend.FriendClient(com.nawflix.friend.friendDomain,key,::valid,com.nuvio.app.features.party.PartyRepository)
+                                more=com.nawflix.friend.pullWebPlayback(account,client,::valid)
+                                if(!more && (System.currentTimeMillis()>=nextLetterboxd || load(letterboxdKey()+"_pending")=="1")){
+                                    nextLetterboxd=System.currentTimeMillis()+25000L
+                                    com.nawflix.friend.mirrorLetterboxd(account,client,::valid)
+                                }
+                            }
+                        }catch(e:kotlinx.coroutines.CancellationException){
+                            if(e !is kotlinx.coroutines.TimeoutCancellationException)throw e
+                        }catch(_:Exception){ /* Keep local library and resume with the same cursor. */ }
+                        kotlinx.coroutines.delay(if(more)800L else 7000L)
+                    }
+                }
                 fun snapshot(slot:Int)=com.nawflix.friend.ListCopy(
                     store.getString("playlists_$slot")?:"[]",store.getString("playlist_mirror_$slot"))
+                launch {
+                    val profiles=com.nuvio.app.features.profiles.ProfileRepository
+                    val repo=com.nuvio.app.features.addons.AddonRepository
+                    val ui=kotlinx.coroutines.Dispatchers.Main.immediate
+                    fun marker(slot:Int)="lounge_extension_revision_"+slot
+                    fun copy(): com.nawflix.friend.ExtensionCopy? {
+                        val slot=profiles.activeProfileId
+                        val urls=repo.cloudSnapshot(slot) ?: return null
+                        return com.nawflix.friend.ExtensionCopy(urls,store.getString(marker(slot)))
+                    }
+                    com.nawflix.friend.syncExtensions(::duoProfile,::token,
+                        {key,valid->com.nawflix.friend.FriendClient(com.nawflix.friend.friendDomain,key,valid,com.nuvio.app.features.party.PartyRepository)},
+                        {valid->kotlinx.coroutines.withContext(ui){if(valid())copy() else null}},
+                        {before,after,valid->kotlinx.coroutines.withContext(ui){
+                            val slot=profiles.activeProfileId
+                            if(!valid() || copy()!=before || !repo.applyCloud(slot,before.urls,after.urls))false else{
+                                store.putString(marker(slot),after.marker)
+                                true
+                            }
+                        }})
+                }
                 com.nawflix.friend.syncPlaylists(::duoProfile,::token,
                     {key,valid->com.nawflix.friend.FriendClient(com.nawflix.friend.friendDomain,key,valid,com.nuvio.app.features.party.PartyRepository)},
                     {_,valid->
@@ -149,8 +225,9 @@ internal object DesktopNawflixPlatform : NawflixPlatform {
         com.nawflix.friend.TrackViewing(title,season,episode,position,duration,playing,ended,enabled,movie,promptAllowed,genre,director,credits,mediaId)
     }
 
-    override fun load(key: String): String? = store.getString(key)
-    override fun save(key: String, value: String) = store.putString(key, value)
+    private fun storeFor(key:String)=if(key.startsWith("cinema_letterboxd_")) DesktopStorage.store("lounge_letterboxd") else store
+    override fun load(key: String): String? = storeFor(key).getString(key)
+    override fun save(key: String, value: String) = storeFor(key).putString(key, value)
     override fun play(cue: NawflixCue) = UiSounds.play(cue)
     override fun glassEffect(spec: GlassSpec) = liquidGlassEffect(spec)
     override var soundsEnabled by UiSounds::enabled
@@ -246,17 +323,37 @@ internal object DesktopNawflixPlatform : NawflixPlatform {
         return image
     }
 
-    override suspend fun pickLetterboxdExport(): String? {
+    override fun letterboxdKey():String {
+        val account=com.nawflix.friend.currentPlayback() ?:return super.letterboxdKey()
+        return "cinema_letterboxd_"+com.nawflix.friend.fingerprint(account)
+    }
+    override suspend fun pickLetterboxdFiles(): Map<String,String> {
         var chosen: java.io.File? = null
         javax.swing.SwingUtilities.invokeAndWait {
             val dialog = java.awt.FileDialog(null as java.awt.Frame?, "Export Letterboxd", java.awt.FileDialog.LOAD)
             dialog.isVisible = true
             chosen = dialog.file?.let { java.io.File(dialog.directory, it) }
         }
-        val file = chosen ?: return null
-        if (!file.name.endsWith(".zip", ignoreCase = true)) return file.readText()
-        return java.util.zip.ZipFile(file).use { zip ->
-            zip.getEntry("watched.csv")?.let { entry -> zip.getInputStream(entry).bufferedReader().readText() }.orEmpty()
+        val file=chosen?:return emptyMap()
+        val limit=16*1024*1024
+        require(file.length()<=64*1024*1024)
+        if(!file.name.endsWith(".zip",true)){
+            require(file.length()<=limit)
+            return mapOf(file.name to file.readText())
+        }
+        return java.util.zip.ZipFile(file).use{zip->
+            var remaining=limit
+            val files=linkedMapOf<String,String>()
+            require(zip.size()<=10000)
+            for(entry in zip.entries().asSequence()){
+                if(lbSection(entry.name)==null)continue
+                require(files.size<500 && entry.size in 0..remaining.toLong() && entry.name !in files)
+                val raw=zip.getInputStream(entry).use{it.readNBytes(remaining+1)}
+                require(raw.size<=remaining)
+                remaining-=raw.size
+                files[entry.name]=raw.toString(Charsets.UTF_8)
+            }
+            files
         }
     }
 }

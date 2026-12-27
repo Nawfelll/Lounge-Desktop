@@ -28,6 +28,10 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.encodeToString
+import com.nuvio.app.features.profiles.ProfileRepository
+import kotlinx.coroutines.flow.update
 
 data class LetterboxdFilm(val name: String, val year: String)
 
@@ -45,7 +49,7 @@ object LetterboxdExport {
         }.distinct()
     }
 
-    private fun rows(csv: String): List<List<String>> {
+    internal fun rows(csv: String): List<List<String>> {
         val rows = mutableListOf<List<String>>()
         var row = mutableListOf<String>()
         val cell = StringBuilder()
@@ -71,6 +75,7 @@ object LetterboxdExport {
             row.add(cell.toString().removeSuffix("\r"))
             rows.add(row)
         }
+        require(!quoted)
         return rows
     }
 
@@ -83,75 +88,160 @@ object LetterboxdExport {
     }
 }
 
-/** Marks as watched the films of a Letterboxd account. Goes on if the settings page is left. */
-object LetterboxdImport {
-    private const val TOGETHER = 4
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val _status = MutableStateFlow<String?>(null)
-    val status = _status.asStateFlow()
-
-    @kotlin.concurrent.Volatile
-    private var running = false
-
-    fun start() {
-        if (running) return
-        running = true
-        scope.launch {
-            try {
-                val csv = Nawflix.platform.pickLetterboxdExport() ?: return@launch
-                val films = LetterboxdExport.films(csv)
-                if (films.isEmpty()) {
-                    _status.value = "Ce fichier n'est pas un export Letterboxd."
-                    return@launch
-                }
-                import(films)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Throwable) {
-                _status.value = "L'import n'a pas marché. Réessaie."
-            } finally {
-                running = false
+// Portable, profile-scoped representation. One row per diary entry, even
+// when a movie has been watched twice. A watchlist is never viewing evidence.
+internal typealias FilmRows = Map<String,List<List<String>>>
+internal fun lbSection(path:String):String? {
+    val lower=path.lowercase()
+    return when {
+        lower in listOf("watched.csv","watchlist.csv","diary.csv","ratings.csv","reviews.csv") -> lower.removeSuffix(".csv")
+        lower=="likes/films.csv" -> "likes"
+        lower.matches(Regex("lists/[^/]+\\.csv")) -> "list:"+path.substringAfter('/').dropLast(4).take(160)
+        else -> null
+    }
+}
+internal fun parseFilms(files:Map<String,String>):FilmRows {
+    val data=linkedMapOf<String,List<List<String>>>()
+    for((path,csv) in files) {
+        var section=lbSection(path)?:continue
+        val rows=LetterboxdExport.rows(csv.removePrefix("\uFEFF"))
+        val h=rows.indexOfFirst{"Name" in it && "Year" in it}
+        if(h<0)continue
+        if(section.startsWith("list:")){
+            val name=rows.take(h).firstOrNull{it.size>=2 && it[0].matches(Regex("\\d{4}-\\d\\d-\\d\\d"))}?.getOrNull(1)?.trim()
+            if(!name.isNullOrEmpty())section="list:"+name.take(160)
+            val original=section
+            var i=2
+            while(section in data)section=original.take(156)+" ("+(i++)+")"
+        }
+        val header=rows[h]
+        val parsed=rows.drop(h+1).mapNotNull{row->
+            fun field(key:String)=row.getOrNull(header.indexOf(key))?.trim().orEmpty()
+            val title=field("Name").take(280)
+            if(title.isEmpty())return@mapNotNull null
+            val date=field("Watched Date").ifBlank {field("Date")}
+            val rating=field("Rating").takeIf{it.toDoubleOrNull()?.let{v->v in 0.5..5.0 && v*2%1==0.0}==true}.orEmpty()
+            val note=when{
+                section=="reviews" ->field("Review")
+                section.startsWith("list:")->field("Notes")
+                else->""
             }
+            val values=listOf(title,field("Year").takeIf{it.matches(Regex("[0-9]{4}"))}.orEmpty(),
+                date.takeIf{it.matches(Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}"))}.orEmpty(),rating,
+                if(field("Rewatch").equals("yes",true))"Yes" else "",field("Tags").take(350),note.take(12000))
+            values.take(maxOf(2,1+values.indexOfLast{it.isNotEmpty()}))
+        }
+        data[section]=if(section=="watched"||section=="watchlist")parsed.distinctBy{it.film()} else parsed
+    }
+    return data
+}
+internal fun List<String>.film()=LetterboxdFilm(this[0],this[1])
+// Titles picked by hand: name, year, id, type, title, release, poster.
+internal fun FilmRows.fiches()=get("fiches").orEmpty().filter{it.size>=7}.associateBy{it.film()}
+internal fun FilmRows.withFiche(film:LetterboxdFilm,item:MetaPreview?):FilmRows{
+    val rows=get("fiches").orEmpty().filterNot{it.size<7||it.film()==film}+listOfNotNull(item?.let{
+        listOf(film.name,film.year,it.id.take(200),if(it.type.equals("series",true))"series" else "movie",
+            it.name.take(280),it.releaseInfo.orEmpty().take(50),it.poster?.takeIf{url->url.startsWith("https://")&&url.length<=2000}.orEmpty())
+    })
+    return if(rows.isEmpty())this-"fiches" else this+("fiches" to rows)
+}
+internal fun FilmRows.seen()=(get("watched").orEmpty()+get("diary").orEmpty()).map{it.film()}.distinct()
+
+object LetterboxdImport {
+    private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Default)
+    private val _status=MutableStateFlow<String?>(null)
+    val status=_status.asStateFlow()
+    internal val version=MutableStateFlow(0)
+    internal fun read(key:String):FilmRows {
+        return runCatching { Json.decodeFromString<FilmRows>(Nawflix.platform.load(key)?:"{}") }.getOrDefault(emptyMap())
+    }
+    internal val lock=kotlinx.coroutines.sync.Mutex()
+    internal fun replace(key:String,data:FilmRows,dirty:Boolean){
+        val serialized=Json.encodeToString(data)
+        Nawflix.platform.save(key,serialized)
+        Nawflix.platform.save(key+"_pending",if(dirty)"1" else "")
+        version.update{it+1}
+    }
+    internal fun message(msg:String){_status.value=msg}
+    fun setFiche(film:LetterboxdFilm,item:MetaPreview?,previous:MetaPreview?){
+        val key=Nawflix.platform.letterboxdKey()
+        val slot=ProfileRepository.activeProfileId
+        scope.launch{
+            lock.lock()
+            try{
+                if(slot!=ProfileRepository.activeProfileId||Nawflix.platform.letterboxdKey()!=key)return@launch
+                val data=read(key)
+                replace(key,data.withFiche(film,item),true)
+                // A wrong automatic match may have been marked as watched: move the mark.
+                if(film !in data.seen())return@launch
+                WatchedRepository.ensureLoaded()
+                if(previous!=null&&previous.id!=item?.id)
+                    WatchedRepository.unmarkWatchedLocally(WatchedRepository.uiState.value.items.filter{it.id==previous.id&&it.type==previous.type})
+                if(item!=null&&item.type.equals("movie",true))WatchedRepository.markWatchedLocally(listOf(
+                    WatchedItem(item.id,item.type,item.name,poster=item.poster,releaseInfo=item.releaseInfo,markedAtEpochMs=WatchProgressClock.nowEpochMs())
+                ))
+            }finally{lock.unlock()}
         }
     }
-
-    private suspend fun import(films: List<LetterboxdFilm>) {
-        WatchedRepository.ensureLoaded()
-        var done = 0
-        var marked = 0
-        for (group in films.chunked(TOGETHER)) {
-            val found = coroutineScope {
-                group.map { film ->
-                    async { LetterboxdExport.match(film, SearchRepository.searchTitles(film.name)) }
-                }.awaitAll().filterNotNull()
-            }
-            if (found.isNotEmpty()) {
-                val now = WatchProgressClock.nowEpochMs()
-                WatchedRepository.markWatched(
-                    found.map {
-                        WatchedItem(it.id, it.type, it.name, poster = it.poster, releaseInfo = it.releaseInfo, markedAtEpochMs = now)
-                    },
-                )
-            }
-            done += group.size
-            marked += found.size
-            _status.value = "Import en cours : $done sur ${films.size} films…"
+    @kotlin.concurrent.Volatile private var running=false
+    fun start() {
+        if(running)return
+        val key=Nawflix.platform.letterboxdKey()
+        val slot=ProfileRepository.activeProfileId
+        fun current()=slot==ProfileRepository.activeProfileId&&Nawflix.platform.letterboxdKey()==key
+        running=true
+        scope.launch{
+            try{
+                val files=Nawflix.platform.pickLetterboxdFiles()
+                if(files.isEmpty()||!current())return@launch
+                val imported=parseFilms(files)
+                if(imported.values.all{it.isEmpty()}){
+                    message("Choisis le ZIP Letterboxd ou un CSV portant son nom d’origine.")
+                    return@launch
+                }
+                val previous=read(key)
+                val data=(if(files.size>1&&"watched" in imported)previous.filterKeys{!it.startsWith("list:")} else previous)+imported
+                if(!current())return@launch
+                lock.lock()
+                try{
+                    if(!current())return@launch
+                    replace(key,data,true)
+                }finally{lock.unlock()}
+                val movies=data.seen()
+                val count=data["watchlist"].orEmpty().size
+                val summary="${movies.size} films vus · $count à voir"
+                message(summary)
+                WatchedRepository.ensureLoaded()
+                val existing=WatchedRepository.uiState.value.items.filter{it.type=="movie"}.map{LetterboxdFilm(it.name,it.releaseInfo.orEmpty().take(4))}.toSet()
+                for(group in movies.filterNot{it in existing||it in data.fiches()}.chunked(3)){
+                    if(!current())break
+                    val found=coroutineScope{group.map{film->async{
+                        try{LetterboxdExport.match(film,SearchRepository.searchTitles(film.name))}
+                        catch(e:CancellationException){throw e}
+                        catch(_:Exception){null}
+                    }}.awaitAll().filterNotNull()}
+                    if(!current())break
+                    if(found.isNotEmpty()){
+                        val now=WatchProgressClock.nowEpochMs()
+                        WatchedRepository.markWatchedLocally(found.map{
+                            WatchedItem(it.id,it.type,it.name,poster=it.poster,releaseInfo=it.releaseInfo,markedAtEpochMs=now)
+                        })
+                    }
+                }
+            }catch(e:CancellationException){throw e}
+            catch(_:Exception){message("Impossible de lire cet export Letterboxd. Vérifie le ZIP ou le CSV.")}
+            finally{running=false}
         }
-        _status.value = "$marked films marqués comme déjà vus, ${films.size - marked} introuvables."
     }
 }
 
 @Composable
 fun LetterboxdSettings() {
     val status by LetterboxdImport.status.collectAsState()
-    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Letterboxd", color = Color.White, style = MaterialTheme.typography.titleMedium)
-        Text(
-            "Sur letterboxd.com : Settings, Data, Export your data. Choisis ensuite ici le fichier .zip téléchargé.",
-            color = Muted,
-            fontSize = 13.sp,
-        )
-        NawflixButton("Letterboxd : importer mes films vus", { LetterboxdImport.start() })
-        status?.let { Text(it, color = Muted, fontSize = 13.sp) }
+    Column(Modifier.fillMaxWidth().padding(vertical=12.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+        Text("Letterboxd",color=Color.White,style=MaterialTheme.typography.titleMedium)
+        Text("Choisis le ZIP exporté depuis Letterboxd ou un CSV. Les films vus, la watchlist, les notes, le journal, les critiques, les films aimés et les listes seront enregistrés sur ton profil et synchronisés si ton compte est lié.",color=Muted,fontSize=13.sp)
+        NawflixButton("Importer Letterboxd",{LetterboxdImport.start()})
+        status?.let{Text(it,color=Muted,fontSize=13.sp)}
     }
 }

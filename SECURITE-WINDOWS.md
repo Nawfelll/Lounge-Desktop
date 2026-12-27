@@ -1,12 +1,12 @@
 # Lounge pour Windows · suivi des téléchargements
 
-## Installation Windows 3.0.3
+## Installation Windows 3.0.4
 
-La version Windows est maintenant distribuée sous forme d’un seul [EXE](https://github.com/Nawfelll/Lounge-Desktop/releases/tag/v3.0.3). L’installeur place l’application dans un répertoire réservé au compte Windows et refuse de fusionner avec une installation différente. Il ne lance aucun ancien désinstalleur. **Ne désinstalle pas les anciennes éditions pour changer de version.** Le risque de suppression de fichiers voisins reste présent pour les anciens désinstalleurs.
+La version Windows est maintenant distribuée sous forme d’un seul [EXE](https://github.com/Nawfelll/Lounge-Desktop/releases/tag/v3.0.4). L’installeur place l’application dans un répertoire réservé au compte Windows et refuse de fusionner avec une installation différente. Il ne lance aucun ancien désinstalleur. **Ne désinstalle pas les anciennes éditions pour changer de version.** Le risque de suppression de fichiers voisins reste présent pour les anciens désinstalleurs.
 
 Le retrait se demande dans **Paramètres → Lounge → Sur ce PC → Désinstaller Lounge**. Le composant interne attend la confirmation et l’arrêt de Lounge, vérifie le repère et les empreintes des fichiers, puis retire les composants reconnus et les dossiers vides. Les profils et fichiers personnels restent en place. Voir [le périmètre et les tests](scripts/windows-setup/README.md).
 
-L’installeur est non signé. Les notifications de mise à jour ouvrent le téléchargement officiel dans le navigateur. Lounge n’exécute pas le fichier téléchargé. En cas d’alerte, laisse le fichier bloqué.
+L’installeur est non signé. Depuis la 3.0.4, Lounge télécharge l’installeur publié sur ce dépôt, compare son empreinte SHA-256 puis le lance. En cas d’alerte, laisse le fichier bloqué.
 
 ## Historique de la copie portable 3.0.3
 
