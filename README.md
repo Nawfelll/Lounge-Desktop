@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/lounge/lounge.svg" alt="Lounge pour Windows x64 · 3.0.0" width="100%"></p>
+<p align="center"><img src="docs/lounge/lounge.svg" alt="Lounge pour Windows x64 · 3.0.1" width="100%"></p>
 
 <h1 align="center">Ton cinéma chez toi. Tes amis à une pause près.</h1>
 
@@ -10,9 +10,9 @@
 
 [Suivi de l’alerte et vérifications avant remise en ligne](SECURITE-WINDOWS.md)
 
-[**Télécharger Lounge 3.0.0 R3 pour Windows x64**](https://github.com/Nawfelll/Lounge-Desktop/releases/tag/v3.0.0-r3) · Préversion publique, installateur non signé.
+[**Télécharger la mise à jour Lounge 3.0.1 pour Windows x64**](https://github.com/Nawfelll/Lounge-Desktop/releases/tag/v3.0.1) · Préversion publique, installateur non signé.
 
-Les deux anciens EXE 3.0.0 restent retirés après une alerte Defender sur le premier installateur. Le contrôle local de la R3 n’a rien détecté. L’alerte initiale reste ouverte. En cas d’alerte, laisse le fichier bloqué. La mise à niveau directe depuis Nawflix reste à confirmer.
+Les deux anciens EXE 3.0.0 restent retirés après une alerte Defender sur le premier installateur. Le contrôle local de la version 3.0.1 n’a rien détecté. L’alerte initiale reste ouverte. En cas d’alerte, laisse le fichier bloqué. La mise à niveau directe depuis Nawflix reste à confirmer.
 
 Si tu as déjà exécuté un de ces fichiers, lance une [analyse complète avec Sécurité Windows](https://support.microsoft.com/fr-fr/windows/security/threat-malware-protection/virus-and-threat-protection-in-the-windows-security-app) et consulte [l’historique de protection](https://support.microsoft.com/fr-fr/windows/security/windows-security/protection-history-in-the-windows-security-app).
 
