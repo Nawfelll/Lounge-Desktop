@@ -109,7 +109,15 @@ internal object DesktopNawflixPlatform : NawflixPlatform {
 
     @Composable
     override fun SocialPreferences() {
-        val account=duoProfile() ?: return
+        val account = duoProfile()
+        androidx.compose.foundation.layout.Column {
+            if (account != null) ProfilePreferences(account)
+            com.nawflix.friend.UninstallSetting()
+        }
+    }
+
+    @Composable
+    private fun ProfilePreferences(account: String) {
         androidx.compose.runtime.key(account){
             com.nawflix.friend.SocialPreferences(account,{duoProfile()==account},{duo.getString(it)},{k,v->duo.putString(k,v)})
         }

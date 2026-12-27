@@ -11,7 +11,11 @@ using Microsoft.Win32.SafeHandles;
 // The resource is compiled into this specific build. There is no target argument,
 // external manifest, recursive deletion, registry cleanup or legacy MSI fallback.
 internal static class PortableScope {
+#if INSTALLED
+    internal const string Marker = Layout.Marker;
+#else
     internal const string Marker = ".lounge-portable";
+#endif
     internal sealed class Result {
         public int Removed, Kept, Missing, Blocked, Count;
         public long Bytes;
@@ -35,7 +39,11 @@ internal static class PortableScope {
     static extern bool SetFileInformationByHandle(SafeFileHandle h,int kind,ref int flag,uint length);
     static string Full(string path) { return Path.GetFullPath(path).TrimEnd('\\'); }
     static bool Same(string x,string y){return String.Equals(x,y,StringComparison.OrdinalIgnoreCase);}
+#if INSTALLED
+    public static string Target { get {return Full(Layout.Target);} }
+#else
     public static string Target { get {return Full(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Lounge"));} }
+#endif
     static List<Entry> Contents() {
         var list=new List<Entry>();
         using(var reader=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("contents"),Encoding.UTF8,true)){
@@ -52,12 +60,20 @@ internal static class PortableScope {
         }
         if(list.Count<3 || !list.Any(x=>x.Name=="Lounge.exe") || !list.Any(x=>x.Name==@"app\Lounge.cfg") ||
             list.Count(x=>x.Name==Marker)!=1) throw new InvalidDataException();
+#if INSTALLED
+        // The helper runs from a private temporary copy and can verify its installed twin.
+        using (var input=File.OpenRead(Assembly.GetExecutingAssembly().Location))
+        using (var sha=SHA256.Create()) {
+            list.Add(new Entry { Name=Layout.Component, Length=input.Length,
+                Hash=BitConverter.ToString(sha.ComputeHash(input)).Replace("-","") });
+        }
+#endif
         return list.OrderBy(x=>x.Name==Marker?2:(x.Name=="Lounge.exe"?1:0)).ToList();
     }
     static void CheckRoot(){
         var dir=new DirectoryInfo(Target);
         if (!dir.Exists || dir.Parent==null || dir.Parent.Parent==null ||
-            new DriveInfo(dir.Root.FullName).DriveType!=DriveType.Fixed)throw new IOException("Dossier portable introuvable sur ce disque local.");
+            new DriveInfo(dir.Root.FullName).DriveType!=DriveType.Fixed)throw new IOException("Dossier de Lounge introuvable sur ce disque local.");
         for(var d=dir;d!=null;d=d.Parent)
             if ((d.Attributes&FileAttributes.ReparsePoint)!=0) throw new IOException("Dossier lié. Rien ne sera retiré.");
     }

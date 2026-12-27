@@ -1,10 +1,16 @@
 # Lounge pour Windows · suivi des téléchargements
 
-## Copie portable 3.0.3
+## Installation Windows 3.0.3
 
-Une suppression de fichiers voisins a été signalée lors du retrait d’une ancienne installation dans un dossier partagé avec d’autres applications. **N’exécute pas l’ancien désinstalleur pour passer à la version portable.** La [3.0.3](https://github.com/Nawfelll/Lounge-Desktop/releases/tag/v3.0.3) se lance depuis un nouveau dossier. Elle n’exécute aucun ancien programme de désinstallation et ne modifie pas les désinstalleurs déjà installés. Son outil de retrait vérifie une liste de fichiers et leurs empreintes. Il ne doit être utilisé qu’avec le dossier portable qui l’accompagne.
+La version Windows est maintenant distribuée sous forme d’un seul [EXE](https://github.com/Nawfelll/Lounge-Desktop/releases/tag/v3.0.3). L’installeur place l’application dans un répertoire réservé au compte Windows et refuse de fusionner avec une installation différente. Il ne lance aucun ancien désinstalleur. **Ne désinstalle pas les anciennes éditions pour changer de version.** Le risque de suppression de fichiers voisins reste présent pour les anciens désinstalleurs.
 
-Cette version est non signée. La notification au démarrage ouvre le téléchargement du ZIP officiel à la demande. L’installation automatique des exécutables reste désactivée. En cas d’alerte, laisse le fichier bloqué.
+Le retrait se demande dans **Paramètres → Lounge → Sur ce PC → Désinstaller Lounge**. Le composant interne attend la confirmation et l’arrêt de Lounge, vérifie le repère et les empreintes des fichiers, puis retire les composants reconnus et les dossiers vides. Les profils et fichiers personnels restent en place. Voir [le périmètre et les tests](scripts/windows-setup/README.md).
+
+L’installeur est non signé. Les notifications de mise à jour ouvrent le téléchargement officiel dans le navigateur. Lounge n’exécute pas le fichier téléchargé. En cas d’alerte, laisse le fichier bloqué.
+
+## Historique de la copie portable 3.0.3
+
+La première édition se lançait depuis un dossier extrait. Pour passer à la nouvelle édition, ferme cette copie, conserve son dossier et ouvre l’EXE officiel une fois. Les deux éditions ont le même numéro et la mise à jour ne sera pas proposée automatiquement entre elles.
 
 ## Préversion publique 3.0.0 R3
 
@@ -23,7 +29,7 @@ Les deux empreintes concordent avec les fichiers publiés sur GitHub et avec les
 
 Si tu as exécuté le fichier, lance une [analyse complète](https://support.microsoft.com/fr-fr/windows/security/threat-malware-protection/virus-and-threat-protection-in-the-windows-security-app). Conserve uniquement le nom de la menace, la version de Defender, l’heure et le nom du fichier pour le diagnostic. Ne publie pas les captures contenant le nom de ta session, les URL temporaires de téléchargement ou tes données personnelles.
 
-## Changements en cours de validation
+## Historique des contrôles de l’ancien MSI 3.0.0
 
 - La personnalisation des raccourcis partagés par PowerShell et la demande de droits administrateur associée sont supprimées. L’icône Windows est gérée par le paquet.
 - L’installation vérifie l’empreinte du MSI avant de fermer Lounge et maintient le fichier ouvert en lecture pendant la transaction. La révision R3 accorde explicitement la lecture des fichiers temporaires au compte Windows de l’installation. Les droits d’écriture restent réservés aux administrateurs et au système.
@@ -32,7 +38,7 @@ Si tu as exécuté le fichier, lance une [analyse complète](https://support.mic
 - La récupération et l’installation de mises à jour Windows depuis l’application sont suspendues dans ces sources. Les anciennes versions installées ne sont pas modifiées à distance.
 - Les contrôles de publication exigent une signature valide, un horodatage et une analyse locale de chacun des trois fichiers. Ils ne remplacent pas l’analyse de la détection d’origine.
 
-## Avant toute nouvelle diffusion
+## Avant toute nouvelle diffusion de l’ancien MSI
 
 1. Obtenir le nom exact de la détection Microsoft et faire examiner l’original par [Microsoft Security Intelligence](https://www.microsoft.com/en-us/wdsi/filesubmission). Pour un fichier qui dépasse la limite du formulaire, une organisation disposant de [Defender pour point de terminaison](https://learn.microsoft.com/en-us/defender-endpoint/admin-submissions-mde) peut demander une analyse par empreinte. Documenter la conclusion et corriger la cause avant la remise en ligne.
 2. Choisir un éditeur vérifié. Pour un projet libre, étudier les [conditions de SignPath Foundation](https://signpath.org/terms). Une [signature individuelle](https://ssl.com/fr/products/software-integrity/code-signing/iv/) permet de signer sous son identité après validation. Conserver la clé sur le dispositif sécurisé ou chez le prestataire. Ne jamais déposer la clé, les codes ou le certificat privé dans le projet.

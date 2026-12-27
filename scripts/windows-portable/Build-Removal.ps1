@@ -22,7 +22,7 @@ $lines+="$( (Get-FileHash -LiteralPath $marker.FullName -Algorithm SHA256).Hash 
 [IO.File]::WriteAllLines($list,[string[]]$lines,[Text.UTF8Encoding]::new($false))
 $out=Join-Path $Destination 'Désinstaller Lounge.exe'
 $flags=@('/target:winexe')
-$sources=@("$PSScriptRoot\PortableScope.cs","$PSScriptRoot\Goodbye.cs")
+$sources=@("$PSScriptRoot\PortableScope.cs","$PSScriptRoot\Moka.cs","$PSScriptRoot\Goodbye.cs")
 if($Preview){$flags+='/define:PREVIEW';$out=Join-Path $BuildWork 'Preview.exe'}
 if($Test){
     $flags=@('/target:exe')

@@ -196,8 +196,8 @@ private enum class DesktopUpdaterOs {
         val archFragments = desktopArchitectureFragments()
         return when (this) {
             WINDOWS -> AppUpdateAssetSelector(
-                fileExtensions = listOf("-Windows-x64.zip"),
-                portableWindows = true,
+                fileExtensions = listOf("-Windows-x64.exe"),
+                windowsSetup = true,
                 preferredNameFragments = archFragments + listOf("windows", "win"),
                 fallbackNameFragments = listOf("universal", "all"),
             )

@@ -588,6 +588,8 @@ val generateRuntimeConfigs = tasks.register<GenerateRuntimeConfigsTask>("generat
 
 val isMacHost = System.getProperty("os.name").contains("mac", ignoreCase = true)
 val isWindowsHost = System.getProperty("os.name").contains("win", ignoreCase = true)
+// The per-user installer uses the app image only, outside the legacy MSI upgrade family.
+val loungeSetupImage = isWindowsHost && providers.gradleProperty("lounge.windows.setup").orNull == "true"
 val macosPlayerBridgeSource = layout.projectDirectory.file("src/desktopMain/native/macos/player_bridge.mm")
 val macosLibmpvHeaders = layout.projectDirectory.dir("src/desktopMain/native/macos/include")
 fun normalizedMacosArch(value: String): String =
@@ -1302,8 +1304,8 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage)
-            packageName = "Nawflix"
-            packageVersion = desktopReleasePackageVersion
+            packageName = if (loungeSetupImage) "Lounge" else "Nawflix"
+            packageVersion = if (loungeSetupImage) jpackageCompatibleVersion(desktopReleaseVersionName) else desktopReleasePackageVersion
             vendor = "Nawfel"
             if (isMacHost) {
                 appResourcesRootDir.set(macosPlayerAppResourcesRoot)

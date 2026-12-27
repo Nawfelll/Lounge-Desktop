@@ -57,12 +57,11 @@ internal fun selectBestUpdateAsset(
     } ?: updateAssets.first()
 }
 
-// Portable Windows builds can notify and hand off to the browser. Never run
-// the legacy MSI or an EXE, even if an old release or a draft lists one.
-internal fun portableDownload(tag: String): String? {
+// Browser handoff only. The client never executes a downloaded setup program.
+internal fun windowsSetupUrl(tag: String): String? {
     val version = Regex("""v([0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6})""").matchEntire(tag)?.groupValues?.get(1) ?: return null
     if (!VersionUtils.isRemoteNewer(version, "3.0.2")) return null
-    return "https://github.com/Nawfelll/Lounge-Desktop/releases/download/$tag/Lounge-$version-Windows-x64.zip"
+    return "https://github.com/Nawfelll/Lounge-Desktop/releases/download/$tag/Lounge-Installation-$version-Windows-x64.exe"
 }
 
 internal object AppUpdaterRepository {
@@ -125,16 +124,16 @@ internal object AppUpdaterRepository {
             eligibleReleases
         }
         return releasesToCheck.firstNotNullOfOrNull { release ->
-            if (selector.portableWindows) {
+            if (selector.windowsSetup) {
                 val tag = release.tagName ?: return@firstNotNullOfOrNull null
-                val url = portableDownload(tag) ?: return@firstNotNullOfOrNull null
+                val url = windowsSetupUrl(tag) ?: return@firstNotNullOfOrNull null
                 if (release.prerelease || release.draft || channel != UpdateChannel.STABLE ||
                     release.assets.none { it.name == url.substringAfterLast('/') && it.browserDownloadUrl == url })
                     return@firstNotNullOfOrNull null
             }
             val asset = selectBestUpdateAsset(
                 assets = release.assets.filter {
-                    !selector.portableWindows || it.browserDownloadUrl == portableDownload(release.tagName.orEmpty())
+                    !selector.windowsSetup || it.browserDownloadUrl == windowsSetupUrl(release.tagName.orEmpty())
                 }.map { candidate ->
                     AppUpdateAssetCandidate(
                         name = candidate.name,

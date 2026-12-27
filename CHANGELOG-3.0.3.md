@@ -2,13 +2,15 @@
 
 **Windows x64** · [Télécharger aussi la version Android TV 3.0.3](https://github.com/Nawfelll/Lounge-TV/releases/tag/v3.0.3)
 
-Télécharge **Lounge-3.0.3-Windows-x64.zip** dans les fichiers de cette version. Extrais toute l’archive dans un dossier neuf, ferme l’ancienne application et ouvre **Lounge → Lounge.exe**. Le lanceur est non signé. Garde les dossiers « app » et « runtime » à côté du lanceur.
+**[Installer Lounge 3.0.3 pour Windows x64](https://github.com/Nawfelll/Lounge-Desktop/releases/download/v3.0.3/Lounge-Installation-3.0.3-Windows-x64.exe)**
 
-> **Important** — N’utilise pas l’ancien désinstalleur de Nawflix ou Lounge pour passer à cette version. Une ancienne installation dans un dossier partagé présente un risque de suppression de fichiers voisins. Ce ZIP portable peut être utilisé séparément et ne corrige pas les désinstalleurs déjà présents.
+Ferme l’ancienne application, ouvre **Lounge-Installation-3.0.3-Windows-x64.exe** et clique sur **Installer Lounge**. Tout est inclus dans ce fichier. Tu peux ensuite lancer Lounge depuis le menu Démarrer. L’installeur est non signé. En cas d’alerte, laisse le fichier bloqué.
+
+> **Anciennes installations** — Garde l’ancien dossier en place. Ne lance pas l’ancien désinstalleur de Nawflix ou Lounge. Il risque de supprimer des fichiers voisins si plusieurs applications partagent le dossier. Le nouvel installeur ne l’appelle jamais.
 
 ## Les prochaines mises à jour
 
-La recherche était désactivée sur Windows 3.0.1. Télécharge cette version une première fois et pense à utiliser le nouveau raccourci si tu en crées un. À partir de cette édition 3.0.3, Lounge vérifie au lancement si une version publique plus récente est disponible. La bannière permet de consulter les nouveautés ou de télécharger le ZIP officiel dans le navigateur. L’extraction reste manuelle. L’application n’exécute aucun installateur reçu par ce canal.
+Tu utilisais la version portable 3.0.3 ou une version plus ancienne ? Télécharge cet installeur une fois. La version reste **3.0.3**. La nouvelle installation te proposera les prochaines versions publiques au démarrage. Tu choisis quand ouvrir le téléchargement et lancer le fichier.
 
 ## Ton PC devient la vidéothèque du salon
 
@@ -30,10 +32,10 @@ Lounge Server te permet de lire les films et séries de ton PC depuis ta télé,
 
 Lounge ne fournit aucun film ni aucune série. Utilise tes propres fichiers et des contenus auxquels tu as légalement accès.
 
-## Un désinstalleur dédié avec Moka
+## Désinstallation dans Lounge
 
-Ferme l’application, ouvre **Désinstaller Lounge.exe** à côté du dossier extrait, vérifie le chemin puis confirme le retrait. Le désinstalleur vérifie le repère de la version et l’empreinte de chaque fichier. Il conserve les fichiers modifiés et ajoutés. Il ne traite que la copie portable fournie dans ce ZIP.
+Ouvre **Paramètres → Lounge → Sur ce PC → Désinstaller Lounge**. Moka te demande confirmation. Si tu annules, Lounge reste ouvert. Si tu confirmes, l’application se ferme et seuls les composants reconnus de cette installation sont retirés. Tu conserves tes vidéos, ton compte, tes réglages et tes fichiers modifiés.
 
-## Validation
+## Vérifications
 
-Le serveur et le code du lecteur TV ont été testés sur la même machine pour l’association, la lecture partielle, les sous-titres et le retrait d’accès. L’essai sur projecteur physique reste à faire.
+La distribution a été vérifiée sur des dossiers de test avec des fichiers voisins, des liens physiques, un fichier occupé et une configuration modifiée. Le serveur et le lecteur TV ont été testés sur la même machine pour l’association, la lecture partielle, les sous-titres et le retrait d’accès.

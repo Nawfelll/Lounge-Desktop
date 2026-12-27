@@ -183,12 +183,12 @@ private fun AppUpdateBanner(
     val progressAlpha = if (isWhiteTheme) 0.18f else 1f
     val dividerColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)
     val debugTestComplete = state.isDebugTest && !state.isDownloading && !state.isUpdateAvailable
-    val portable = AppUpdaterPlatform.assetSelector.portableWindows && !state.isDebugTest
+    val windows = AppUpdaterPlatform.assetSelector.windowsSetup && !state.isDebugTest
     val browser = androidx.compose.ui.platform.LocalUriHandler.current
     var browserFailed by remember(update.tag) { mutableStateOf(false) }
     val subtitle = when {
-        portable && browserFailed -> "Ouvre github.com/Nawfelll/Lounge-Desktop/releases dans ton navigateur."
-        portable -> "Extrais le ZIP dans un nouveau dossier et ouvre Lounge.exe. Garde ton ancienne installation."
+        windows && browserFailed -> "Ouvre github.com/Nawfelll/Lounge-Desktop/releases dans ton navigateur."
+        windows -> "Télécharge l’installeur, ferme Lounge puis ouvre le fichier pour continuer."
         state.errorMessage != null -> state.errorMessage
         state.isDownloading && state.downloadProgress != null -> stringResource(
             Res.string.updates_downloading_progress,
@@ -232,7 +232,7 @@ private fun AppUpdateBanner(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (portable) {
+            if (windows) {
                 com.nuvio.app.nawflix.MokaProjector(Modifier.size(72.dp, 38.dp))
             } else Icon(
                 imageVector = if (debugTestComplete) Icons.Rounded.CheckCircle else Icons.Rounded.CloudDownload,
@@ -246,7 +246,7 @@ private fun AppUpdateBanner(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = if (portable) "Mise à jour disponible   ·   $updateLabel" else updateLabel,
+                    text = if (windows) "Mise à jour disponible   ·   $updateLabel" else updateLabel,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.SemiBold,
@@ -280,8 +280,8 @@ private fun AppUpdateBanner(
 
             if (!state.isDownloading && !debugTestComplete) {
                 Button(
-                    onClick = if (portable) ({
-                        val url = portableDownload(update.tag)
+                    onClick = if (windows) ({
+                        val url = windowsSetupUrl(update.tag)
                         if (url != null && url == update.assetUrl && runCatching { browser.openUri(url) }.isSuccess)
                             onDismiss()
                         else browserFailed = true
@@ -291,8 +291,8 @@ private fun AppUpdateBanner(
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     Text(
-                        if (portable) {
-                            if (browserFailed) "Réessayer" else "Télécharger le ZIP"
+                        if (windows) {
+                            if (browserFailed) "Réessayer" else "Télécharger l’installeur"
                         } else if (state.downloadedUpdatePath != null) {
                             stringResource(Res.string.action_install)
                         } else if (state.errorMessage != null) {
