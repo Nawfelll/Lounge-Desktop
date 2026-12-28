@@ -52,7 +52,7 @@ internal fun Awards(client:FriendClient,team:JsonObject,revision:Long){
             if(action=="reveal")index=0
             message=if(action=="ballot")"Vote enregistré" else ""
         }catch(e:CancellationException){throw e}
-        catch(e:Exception){message=if(action=="reveal")"Deux votants sont nécessaires." else "Impossible d’actualiser. Réessaie."}
+        catch(e:Exception){message=if(action=="reveal" && (e as? FriendError)?.status in 400..499)"Il faut au moins deux votes pour ouvrir le résultat." else "Impossible d’actualiser. Réessaie."}
     }
     fun act(action:String,nominee:String=""){
         if(busy)return

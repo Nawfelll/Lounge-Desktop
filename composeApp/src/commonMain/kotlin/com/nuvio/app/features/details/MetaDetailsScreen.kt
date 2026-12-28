@@ -857,7 +857,7 @@ fun MetaDetailsScreen(
                 }
                 val primaryVideoId = seriesStreamVideoId ?: seriesAction?.videoId ?: meta.id
                 val shufflePoolEmpty = shuffleSettings.enabled && seriesAction == null
-                val isPrimaryPlayEnabled = shufflePoolEmpty || playbackAvailability.canPlay(
+                val isPrimaryPlayEnabled = shufflePoolEmpty || playbackAvailability.loading || playbackAvailability.canPlay(
                     type = meta.type,
                     videoId = primaryVideoId,
                     parentMetaId = meta.id,

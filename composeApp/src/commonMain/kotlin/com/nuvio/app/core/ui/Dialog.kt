@@ -1,5 +1,7 @@
 package com.nuvio.app.core.ui
 
+import com.nuvio.app.nawflix.candyGlass
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -138,27 +140,34 @@ fun DialogButton(
         DialogButtonStyle.Secondary -> tokens.colors.textPrimary.copy(alpha = tokens.opacity.hover)
         DialogButtonStyle.Destructive -> tokens.colors.danger
     }
-    val contentColor = if (style == DialogButtonStyle.Secondary) tokens.colors.textPrimary else tokens.colors.onAccent
+    val contentColor = when (style) {
+        DialogButtonStyle.Primary -> tokens.colors.onAccent
+        DialogButtonStyle.Secondary -> tokens.colors.textPrimary
+        DialogButtonStyle.Destructive -> LoungeColors.ink
+    }
+    val candy = style == DialogButtonStyle.Primary && enabled && !loading
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = NuvioTokens.Space.s48),
+        modifier = modifier
+            .heightIn(min = NuvioTokens.Space.s48)
+            .then(if (candy) Modifier.candyGlass(NuvioTokens.Radius.button, containerColor) else Modifier),
         enabled = enabled && !loading,
         elevation = ButtonDefaults.buttonElevation(
             hoveredElevation = 0.dp,
         ),
         shape = tokens.shapes.button,
         colors = ButtonDefaults.buttonColors(
-            containerColor = containerColor,
+            containerColor = if (candy) Color.Transparent else containerColor,
             contentColor = contentColor,
-            disabledContainerColor = containerColor.copy(alpha = containerColor.alpha * tokens.opacity.disabled),
-            disabledContentColor = contentColor.copy(alpha = tokens.opacity.disabled),
+            disabledContainerColor = tokens.colors.textPrimary.copy(alpha = tokens.opacity.hover),
+            disabledContentColor = tokens.colors.textDisabled,
         ),
         contentPadding = PaddingValues(horizontal = NuvioTokens.Space.s16),
     ) {
         if (loading) {
             NuvioLoadingIndicator(
                 modifier = Modifier.size(tokens.icons.sm),
-                color = contentColor,
+                color = tokens.colors.textDisabled,
             )
             Spacer(modifier = Modifier.width(NuvioTokens.Space.s8))
         }

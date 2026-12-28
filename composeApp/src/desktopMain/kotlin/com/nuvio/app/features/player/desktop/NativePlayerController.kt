@@ -115,6 +115,7 @@ internal class NativePlayerController(
     @Volatile
     private var currentVolumeLevel = rememberedVolumeLevel.coerceDesktopPlayerVolumeLevel()
     private var pendingSubtitleDelayMs: Int? = null
+    private var pendingAudioDelayMs: Int? = null
     private var pendingSubtitleStyle: SubtitleStyleState? = null
     private var pendingUseLibass: Boolean = false
     private var lastSentControlsStructureKey: NativeControlsStructureKey? = null
@@ -215,7 +216,7 @@ internal class NativePlayerController(
                         } else {
                             log.w { "attach aborted because previous native teardown exceeded ${TEARDOWN_WAIT_MS}ms" }
                             if (!releaseRequested && pendingSource === pending) {
-                                pending.onError("Previous player is still shutting down. Please try again.")
+                                pending.onError("Le lecteur précédent se ferme encore. Réessaie dans un instant.")
                             }
                         }
                     }
@@ -270,7 +271,7 @@ internal class NativePlayerController(
                     current == null -> Unit
                     !capturedCreatesRemain -> attachPending()
                     current !== pendingAtWaitStart -> attachPending()
-                    else -> current.onError("Previous player is still starting. Please try again.")
+                    else -> current.onError("Le lecteur précédent démarre encore. Réessaie dans un instant.")
                 }
             }
         }, "nuvio-player-create-wait").apply { isDaemon = true }
@@ -740,7 +741,7 @@ internal class NativePlayerController(
                     active ?: Thread.currentThread()
                 }
                 active != null && releaseTimedOut -> {
-                    immediateFailure = "Native player is still shutting down. Please retry or quit Lounge."
+                    immediateFailure = "Le lecteur ne s’est pas fermé. Réessaie, ou ferme Lounge puis rouvre-le."
                     active
                 }
                 else -> {
@@ -1116,6 +1117,19 @@ internal class NativePlayerController(
         }
     }
 
+    override fun setAudioDelayMs(delayMs: Int) {
+        pendingAudioDelayMs = delayMs
+        handle.takeIf { it != 0L }?.let { applyAudioDelay(it, delayMs) }
+    }
+
+    // The macOS bridge does not have it yet.
+    private fun applyAudioDelay(current: Long, delayMs: Int) {
+        try {
+            NativePlayerBridge.setAudioDelayMs(current, delayMs)
+        } catch (_: UnsatisfiedLinkError) {
+        }
+    }
+
     override fun applySubtitleStyle(style: SubtitleStyleState, useLibass: Boolean) {
         pendingSubtitleStyle = style
         pendingUseLibass = useLibass
@@ -1127,6 +1141,7 @@ internal class NativePlayerController(
     private fun applyPendingSubtitleSettings() {
         val current = handle.takeIf { it != 0L } ?: return
         NightMode.apply(current)
+        pendingAudioDelayMs?.let { applyAudioDelay(current, it) }
         pendingSubtitleDelayMs?.let { delayMs ->
             NativePlayerBridge.setSubtitleDelayMs(current, delayMs)
         }
@@ -1355,6 +1370,12 @@ private fun PlayerControlsState.toControlsJson(isFullscreen: Boolean, onImageRea
         append(',')
         appendJsonField("playbackErrorMessage", playbackErrorMessage)
         append(',')
+        appendJsonField("playbackErrorDetail", playbackErrorDetail)
+        append(',')
+        appendJsonField("playbackErrorSourcesLabel", playbackErrorSourcesLabel)
+        append(',')
+        appendJsonField("playbackErrorRetryLabel", playbackErrorRetryLabel)
+        append(',')
         appendJsonField("playbackErrorActionLabel", playbackErrorActionLabel)
         append(',')
         appendJsonField("sourcesPanelTitle", sourcesPanelTitle)
@@ -1428,6 +1449,8 @@ private fun PlayerControlsState.toControlsJson(isFullscreen: Boolean, onImageRea
         appendJsonField("fetchSubtitlesLabel", fetchSubtitlesLabel)
         append(',')
         appendJsonField("subtitleDelayLabel", subtitleDelayLabel)
+        append(',')
+        appendJsonField("audioDelayLabel", audioDelayLabel)
         append(',')
         appendJsonField("resetLabel", resetLabel)
         append(',')
@@ -1677,6 +1700,8 @@ private fun PlayerControlsState.toControlsJson(isFullscreen: Boolean, onImageRea
         appendJsonField("useCustomSubtitles", useCustomSubtitles)
         append(',')
         appendJsonField("subtitleDelayMs", subtitleDelayMs)
+        append(',')
+        appendJsonField("audioDelayMs", audioDelayMs)
         append(',')
         appendJsonField("hasSelectedAddonSubtitle", hasSelectedAddonSubtitle)
         append(',')

@@ -46,9 +46,10 @@ internal suspend fun openPersonal(client:FriendClient,key:String,account:String,
 }
 
 @Composable
-internal fun ProfileAccess(name:String,first:Boolean,begin:()->Unit,later:()->Unit){
+internal fun ProfileAccess(name:String,first:Boolean,begin:()->Unit,later:()->Unit,local:Boolean=false){
     VerificationHeader("intro",if(name.isBlank())"Ton Lounge" else "Le Lounge de "+name,
-        if(first)"Le premier compte Google gère le foyer Lounge et possède son propre Lounge. Connecte d’abord la personne qui gère la maison."
+        if(local)"Les amis, les groupes et les soirées demandent un compte Google. Ce que tu as déjà sur ce PC reste en place, et tu pourras le sauvegarder juste après."
+        else if(first)"Le premier compte Google gère le foyer Lounge et possède son propre Lounge. Connecte d’abord la personne qui gère la maison."
         else "Utilise ton propre compte Google pour retrouver tes amis, tes notes et ta photo.",true)
     SharingNotice()
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(14.dp)){
@@ -137,7 +138,8 @@ internal fun LoungeEntry(repo:PartyRepository,account:String,profileName:String,
             com.nuvio.app.nawflix.LoungeWordmark(pink,Modifier.width(162.dp))
             when(step){
                 "intro"->ProfileAccess(profileName,load(homeMarker(account)).isNullOrBlank(),
-                    {key=deviceKey();step="google"},home)
+                    {key=deviceKey();step="google"},home,
+                    account.startsWith("local|") && linkedOwner(account)==null)
                 "google"->GoogleLogin(remember(key){session()},{step="check"},{key="";step="intro"})
                 "offer"->{
                     val p=com.nuvio.app.features.profiles.ProfileRepository.state.value.activeProfile

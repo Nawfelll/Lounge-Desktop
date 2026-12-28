@@ -6,25 +6,41 @@ import androidx.compose.runtime.rememberCoroutineScope
 import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.core.i18n.localizedByteUnit
 import com.nuvio.app.core.ui.NuvioToastController
+import com.nuvio.app.features.downloads.DownloadStatus
+import com.nuvio.app.features.downloads.DownloadsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
 
-/** An update never closes Lounge in the middle of a film. */
+/** An update never closes Lounge in the middle of a film, here or on a TV that reads it from this PC. */
 object UpdateGate {
     val playing = MutableStateFlow(false)
+    val sharing = MutableStateFlow(false)
+
+    /** Saves what the usual closing of the window would have saved. */
+    var beforeRestart: suspend () -> Unit = {}
+
+    internal val busy = combine(playing, sharing, DownloadsRepository.uiState) { playing, sharing, downloads ->
+        playing || sharing || downloads.items.any { it.status == DownloadStatus.Downloading }
+    }
 }
+
+internal const val RestartCountdownSeconds = 30
+private const val SaveBeforeRestartMs = 5_000L
 
 data class AppUpdate(
     val tag: String,
@@ -47,6 +63,8 @@ data class AppUpdaterUiState(
     val showDialog: Boolean = false,
     val showInstallPermissionDialog: Boolean = false,
     val errorMessage: String? = null,
+    /** Seconds left before Lounge restarts by itself. Null while it waits. */
+    val restartIn: Int? = null,
     val isDebugTest: Boolean = false,
 )
 
@@ -61,6 +79,7 @@ class AppUpdaterController internal constructor(
     private var autoCheckStarted = false
     private var updateCheckJob: Job? = null
     private var downloadJob: Job? = null
+    private var restartJob: Job? = null
 
     init {
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -68,6 +87,7 @@ class AppUpdaterController internal constructor(
                 if (channel != _uiState.value.updateChannel) {
                     updateCheckJob?.cancel()
                     downloadJob?.cancel()
+                    restartJob?.cancel()
                     _uiState.value.downloadedUpdatePath?.let(AppUpdaterPlatform::deleteDownloadedUpdate)
                     _uiState.value = AppUpdaterUiState(updateChannel = channel)
                     if (!AppUpdaterPlatform.isDebugBuild) {
@@ -246,7 +266,7 @@ class AppUpdaterController internal constructor(
                         errorMessage = null,
                     )
                 }
-                installDownloadedUpdate()
+                if (AppUpdaterPlatform.assetSelector.windowsSetup) restartWhenFree() else installDownloadedUpdate()
             }.onFailure { error ->
                 _uiState.update { state ->
                     state.copy(
@@ -259,6 +279,34 @@ class AppUpdaterController internal constructor(
                 }
             }
         }
+    }
+
+    /** Windows: waits for the film, the TV and the downloads, then leaves time to say "later". */
+    private fun restartWhenFree() {
+        if (restartJob?.isActive == true) return
+        restartJob = scope.launch {
+            awaitRestartCountdown(UpdateGate.busy) { left ->
+                _uiState.update { it.copy(restartIn = left, showDialog = it.showDialog || left != null) }
+            }
+            restartNow()
+        }
+    }
+
+    fun restartNow() {
+        val waiting = restartJob
+        scope.launch {
+            _uiState.update { it.copy(restartIn = 0) }
+            withTimeoutOrNull(SaveBeforeRestartMs) { runCatching { UpdateGate.beforeRestart() } }
+            waiting?.cancel()
+            installDownloadedUpdate()
+        }
+    }
+
+    /** The update is offered again the next time Lounge opens. */
+    fun postponeRestart() {
+        restartJob?.cancel()
+        _uiState.update { it.copy(restartIn = null, showDialog = false) }
+        NuvioToastController.show("Lounge se mettra à jour au prochain démarrage.")
     }
 
     fun installDownloadedUpdate() {
@@ -350,6 +398,22 @@ class AppUpdaterController internal constructor(
                 )
             }
         }
+    }
+}
+
+/** Returns once nothing is running and the countdown reached its end. Something that starts meanwhile resets it. */
+internal suspend fun awaitRestartCountdown(busy: Flow<Boolean>, onTick: (Int?) -> Unit) {
+    while (true) {
+        onTick(null)
+        busy.first { !it }
+        var left = RestartCountdownSeconds
+        while (left > 0) {
+            onTick(left)
+            delay(1000L)
+            if (busy.first()) break
+            left--
+        }
+        if (left == 0) return
     }
 }
 

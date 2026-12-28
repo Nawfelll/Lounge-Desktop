@@ -1583,6 +1583,11 @@ private fun EmptyStateBlock(
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             textAlign = TextAlign.Center,
         )
+        if (reason == StreamsEmptyStateReason.NoAddonsInstalled || reason == StreamsEmptyStateReason.NoCompatibleAddons) {
+            androidx.compose.material3.Button(onClick = com.nuvio.app.nawflix.ExtensionsPage::open) {
+                Text(stringResource(Res.string.extensions_manage))
+            }
+        }
     }
 }
 

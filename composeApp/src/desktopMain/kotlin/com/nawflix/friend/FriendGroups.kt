@@ -52,7 +52,7 @@ internal fun FriendGroups(info:JsonObject,client:FriendClient,revision:Long,room
         }catch(e:CancellationException){throw e}
         catch(e:Exception){
             if((e as? FriendError)?.status in listOf(401,403,409,410))data=null
-            error=if(data==null)e.message?:"Groupes indisponibles." else "Connexion interrompue. Nouvelle tentative automatique."
+            error=if(data==null)(e as? FriendError)?.reason?:"Groupes indisponibles." else "Connexion interrompue. Nouvelle tentative automatique."
         }
     }
     fun act(action:String,club:String=page,body:JsonObjectBuilder.()->Unit={}){
@@ -75,7 +75,7 @@ internal fun FriendGroups(info:JsonObject,client:FriendClient,revision:Long,room
                 }
                 error="";confirm="";revisionLocal++
             }catch(e:CancellationException){throw e}
-            catch(e:Exception){error=if(action=="pick")"Vérifie le titre. Il est peut-être déjà dans la liste." else e.message?:"Actualise le groupe."}
+            catch(e:Exception){error=if(action=="pick" && (e as? FriendError)?.status in 400..499)"Vérifie le titre. Il est peut-être déjà dans la liste." else (e as? FriendError)?.reason?:"Actualise le groupe."}
             finally{busy=false}
         }
     }
@@ -92,7 +92,7 @@ internal fun FriendGroups(info:JsonObject,client:FriendClient,revision:Long,room
             val label=if(owner)"Supprimer le groupe" else "Quitter le groupe"
             if(confirm=="options" && owner){
                 val enabled=data?.flag("tickets")==true
-                Choice("Billets de cinéma",enabled,"Sur PC, déchire ton billet avant la séance et garde la souche dans ton profil."){
+                Choice("Billets de cinéma",enabled,"Déchire ton billet avant la séance et garde la souche dans ton profil."){
                     act("ticket-mode"){put("on",!enabled)}
                 }
             }
@@ -122,7 +122,9 @@ internal fun FriendGroups(info:JsonObject,client:FriendClient,revision:Long,room
         Label("Inviter des amis",18,Color.White,true)
         val invited=data?.rows("members").orEmpty().map{it.str("edge")}
         ContactSelector(contacts.filter{it.str("id") !in invited},selected){selected=it}
-        if(selected.isNotEmpty() && (!creating || group.isNotBlank()))
+        if(selected.isEmpty() || (creating && group.isBlank()))
+            Label(if(creating && group.isBlank())"Donne un nom au groupe et choisis au moins un ami." else "Choisis au moins un ami.",14,muted)
+        else
             Button(if(creating)"Créer le groupe" else "Envoyer les invitations",accent=true){
                 act(if(creating)"new-group" else "invite-members"){
                     if(creating){put("name",group.trim());put("banner",style)}

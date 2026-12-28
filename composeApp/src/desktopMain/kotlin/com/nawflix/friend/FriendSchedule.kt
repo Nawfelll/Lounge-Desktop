@@ -184,7 +184,8 @@ private fun ScheduleForm(info:JsonObject,team:JsonObject?,initial:Pick,initialTi
         when{
             starts==null->Label("Cette heure n’existe pas ce jour-là.",14,pink)
             starts<=System.currentTimeMillis() || away>365 ->Label("Choisis un horaire à venir dans les douze prochains mois.",14,pink)
-            ready->Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){
+            !ready->Label("Choisis un film et au moins un ami pour programmer la séance.",14,muted)
+            else->Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){
                 Button("Programmer la séance",accent=true){
                     save{
                         put("starts",starts)
@@ -284,7 +285,7 @@ internal fun Agenda(info:JsonObject,client:FriendClient,revision:Long,room:Strin
         }catch(e:CancellationException){throw e}
         catch(e:Exception){
             if((e as? FriendError)?.status in listOf(401,403,409,410))data=null
-            error=e.message?:"Agenda indisponible."
+            error=(e as? FriendError)?.reason?:"Agenda indisponible."
         }
     }
     fun act(action:String,body:JsonObjectBuilder.()->Unit={}){
@@ -297,7 +298,7 @@ internal fun Agenda(info:JsonObject,client:FriendClient,revision:Long,room:Strin
                 go(when(action){"schedule"->result.str("id");"cancel"->"list";else->page})
                 revisionLocal++
             }catch(e:CancellationException){throw e}
-            catch(e:Exception){error=e.message?:"Vérifie la date et tes invités."}
+            catch(e:Exception){error=(e as? FriendError)?.reason?:"Vérifie la date et tes invités."}
             finally{busy=false}
         }
     }

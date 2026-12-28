@@ -188,7 +188,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
             (bufferedSeconds / 10f).coerceIn(0f, 1f)
         }
     }
-    val playerSurfaceSourceUrl = if (isP2pPlaybackActive) p2pResolvedSourceUrl else activeSourceUrl
+    val playerSurfaceSourceUrl = if (reopening) null else if (isP2pPlaybackActive) p2pResolvedSourceUrl else activeSourceUrl
     val initialPositionRequestKey = currentInitialPositionRequestKey()
     val currentPlayerSurfaceSource = playerSurfaceSourceUrl?.let { sourceUrl ->
         PlayerSurfaceSource(
@@ -263,6 +263,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         nextEpisodeForControls == null -> ""
         !nextEpisodeForControls.hasAired && !nextEpisodeForControls.unairedMessage.isNullOrBlank() ->
             nextEpisodeForControls.unairedMessage.orEmpty()
+        askingStillWatching -> stringResource(Res.string.player_still_watching)
         nextEpisodeAutoPlaySearching -> stringResource(Res.string.player_next_episode_finding_source)
         !nextEpisodeAutoPlaySourceName.isNullOrBlank() && nextEpisodeAutoPlayCountdown != null ->
             stringResource(
@@ -356,7 +357,10 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         pipRestoreLabel = stringResource(Res.string.compose_player_pip_restore),
         pipWindowTitle = stringResource(Res.string.compose_player_pip_window_title),
         playbackErrorTitle = stringResource(Res.string.compose_player_playback_error),
-        playbackErrorMessage = errorMessage.orEmpty(),
+        playbackErrorMessage = if (errorMessage == null) "" else stringResource(Res.string.player_error_plain),
+        playbackErrorDetail = errorMessage.orEmpty(),
+        playbackErrorSourcesLabel = if (activeVideoId == null) "" else stringResource(Res.string.player_error_other_version),
+        playbackErrorRetryLabel = if (isP2pPlaybackActive) "" else stringResource(Res.string.player_error_retry),
         playbackErrorActionLabel = stringResource(Res.string.compose_player_go_back),
         sourcesPanelTitle = stringResource(Res.string.compose_player_panel_sources),
         episodesPanelTitle = stringResource(Res.string.compose_player_panel_episodes),
@@ -394,6 +398,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         noneLabel = stringResource(Res.string.compose_player_none),
         fetchSubtitlesLabel = stringResource(Res.string.compose_player_fetch_subtitles),
         subtitleDelayLabel = stringResource(Res.string.compose_player_subtitle_delay),
+        audioDelayLabel = stringResource(Res.string.compose_player_audio_delay),
         resetLabel = stringResource(Res.string.compose_player_reset),
         autoSyncLabel = stringResource(Res.string.compose_player_auto_sync),
         reloadSmallLabel = stringResource(Res.string.compose_player_reload),
@@ -494,6 +499,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         selectedAddonSubtitleId = selectedAddonSubtitleId.orEmpty(),
         useCustomSubtitles = useCustomSubtitles,
         subtitleStyle = subtitleStyle,
+        audioDelayMs = audioDelayMs,
         subtitleDelayMs = subtitleDelayMs,
         hasSelectedAddonSubtitle = selectedAddonSubtitle != null,
         subtitleAutoSyncCapturedPositionMs = subtitleAutoSyncState.capturedPositionMs ?: -1L,
@@ -1091,6 +1097,7 @@ internal fun PlayerScreenRuntime.handlePlayerControlsEvent(type: String, value: 
         "selectChapter" -> {
             selectChapter(value.toInt())
         }
+        "retryPlayback" -> retryPlayback()
         "reloadSources" -> {
             prepareSourcesForPlayerControls(forceRefresh = true)
         }
@@ -1231,6 +1238,8 @@ internal fun PlayerScreenRuntime.handlePlayerControlsEvent(type: String, value: 
         "subtitleVisibility" -> playerController?.setSubtitleVisible(value != 0.0)
         "subtitleDelayDelta" -> setSubtitleDelay((subtitleDelayMs + value.toInt()).coerceIn(SUBTITLE_DELAY_MIN_MS, SUBTITLE_DELAY_MAX_MS))
         "subtitleDelayReset" -> setSubtitleDelay(0)
+        "audioDelayDelta" -> setAudioDelay(audioDelayMs + value.toInt())
+        "audioDelayReset" -> setAudioDelay(0)
         "subtitleAutoSyncCapture" -> captureSubtitleAutoSyncTime()
         "subtitleAutoSyncReload" -> loadSubtitleAutoSyncCues(force = true)
         "subtitleAutoSyncCue" -> {

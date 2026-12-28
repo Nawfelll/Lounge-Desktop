@@ -4,6 +4,8 @@ import com.nuvio.app.features.debrid.DebridSettingsRepository
 import com.nuvio.app.features.streams.StreamAutoPlayMode
 import com.nuvio.app.features.streams.StreamAutoPlaySelector
 import com.nuvio.app.features.streams.StreamAutoPlaySource
+import com.nuvio.app.features.streams.versionLanguages
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -14,6 +16,27 @@ private const val OtherSourcesWaitMs = 15_000L
 /** The version the app picked by itself. One the viewer picked is never replaced behind their back. */
 internal object AutomaticSource {
     var url: String? = null
+}
+
+/** The minute to come back to. A version that never opened has none: keep the one it was asked to start from. */
+internal fun PlayerScreenRuntime.resumePositionMs(): Long =
+    if (playbackSnapshot.durationMs > 0L) playbackSnapshot.positionMs.coerceAtLeast(0L)
+    else activeInitialPositionMs.coerceAtLeast(0L)
+
+/** Opens the same version again, at the same minute, after a cut. */
+internal fun PlayerScreenRuntime.retryPlayback() {
+    if (errorMessage == null || reopening || activeTorrentInfoHash != null) return
+    activeInitialPositionMs = resumePositionMs()
+    playbackSnapshot = PlayerPlaybackSnapshot()
+    initialLoadCompleted = false
+    errorMessage = null
+    shouldPlay = true
+    // The surface lets go of the source, then takes it back.
+    reopening = true
+    scope.launch {
+        delay(250L)
+        reopening = false
+    }
 }
 
 /** What was already tried for the video on screen. */
@@ -73,6 +96,7 @@ internal fun PlayerScreenRuntime.tryNextSourceAfterError(message: String?): Bool
             selectedPlugins = emptySet(),
             debridEnabled = debrid.canResolvePlayableLinks,
             activeResolverProviderId = debrid.activeResolverProviderId,
+            languages = playerSettingsUiState.versionLanguages(),
         )
         if (next == null) {
             PlayerStreamsRepository.stopSourcesLoading()

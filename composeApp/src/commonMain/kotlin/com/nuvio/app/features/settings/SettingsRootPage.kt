@@ -22,7 +22,7 @@ internal fun LazyListScope.settingsRootContent(
     showNotificationsEntry: Boolean = true,
     category: SettingsCategory? = null,
 ) {
-    if (category != null && isDesktop && (category == SettingsCategory.Look || category == SettingsCategory.Watch || category == SettingsCategory.System)) {
+    if (category != null && isDesktop && (category == SettingsCategory.Look || category == SettingsCategory.Watch || category == SettingsCategory.Sources || category == SettingsCategory.System)) {
         desktopPageGroups(category, showNotificationsEntry).forEachIndexed { index, rows ->
             item(key = "${category.name}-$index") {
                 SettingsGroup(isTablet = isTablet) {
@@ -45,6 +45,7 @@ internal fun LazyListScope.settingsRootContent(
                             com.nuvio.app.nawflix.LetterboxdSettings()
                         }
                     }
+                    SettingsCategory.Sources -> Unit
                     SettingsCategory.Server -> com.nuvio.app.nawflix.Nawflix.platform.ServerPreferences()
                     SettingsCategory.Lounge -> com.nuvio.app.nawflix.Nawflix.platform.SocialPreferences()
                     SettingsCategory.You -> {
@@ -157,6 +158,13 @@ private fun desktopPageGroups(
     notifications: Boolean,
 ): List<List<Pair<SettingsPage, StringResource>>> = when (category) {
     SettingsCategory.Look -> listOf(listOf(SettingsPage.Appearance to Res.string.settings_appearance_description))
+    SettingsCategory.Sources -> listOf(
+        listOf(
+            SettingsPage.Addons to Res.string.settings_content_discovery_addons_description,
+            SettingsPage.Disks to Res.string.settings_disks_description,
+            SettingsPage.MediaServers to Res.string.settings_content_discovery_media_servers_description,
+        ),
+    )
     SettingsCategory.Watch -> listOf(
         everydayPlaybackPages.map { page -> page to PlaybackSection.entries.first { it.page == page }.descriptionRes },
     )

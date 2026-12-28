@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -50,7 +51,10 @@ import com.nuvio.app.core.ui.nuvioSafeBottomPadding
 import com.nuvio.app.core.ui.rememberHeroStretchState
 import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
 import com.nuvio.app.core.ui.withDuplicateSafeLazyKeys
+import com.nuvio.app.core.ui.NuvioToastController
+import com.nuvio.app.features.addons.AddAddonResult
 import com.nuvio.app.features.addons.AddonRepository
+import com.nuvio.app.nawflix.ExtensionsPage
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.servers.ServerRepository
 import com.nuvio.app.features.addons.firstEnabledManifestError
@@ -1139,6 +1143,7 @@ fun HomeScreen(
                                     modifier = Modifier.padding(
                                         horizontal = if (isDesktop) homeSectionPadding else 16.dp,
                                     ),
+                                    pose = com.nuvio.app.nawflix.MokaPose.OOPS,
                                     title = stringResource(Res.string.home_load_failed_title),
                                     message = addonManifestErrorMessage,
                                     actionLabel = stringResource(Res.string.action_retry),
@@ -1150,12 +1155,37 @@ fun HomeScreen(
                             }
 
                             else -> {
+                                val scope = rememberCoroutineScope()
+                                var adding by remember { mutableStateOf(false) }
+                                val hasCatalogue = addonsUiState.addons.any { it.manifestUrl == ExtensionsPage.CATALOGUE }
                                 HomeEmptyStateCard(
                                     modifier = Modifier.padding(
                                         horizontal = if (isDesktop) homeSectionPadding else 16.dp,
                                     ),
+                                    pose = com.nuvio.app.nawflix.MokaPose.USHER,
                                     title = stringResource(Res.string.home_empty_no_sources_title),
                                     message = stringResource(Res.string.home_empty_no_sources_message),
+                                    actionLabel = stringResource(
+                                        when {
+                                            hasCatalogue -> Res.string.extensions_open
+                                            adding -> Res.string.home_empty_adding_catalogue
+                                            else -> Res.string.home_empty_add_catalogue
+                                        },
+                                    ),
+                                    onActionClick = {
+                                        if (hasCatalogue) {
+                                            ExtensionsPage.open()
+                                        } else if (!adding) {
+                                            adding = true
+                                            scope.launch {
+                                                val result = AddonRepository.addAddon(ExtensionsPage.CATALOGUE)
+                                                if (result is AddAddonResult.Error) NuvioToastController.show(result.message)
+                                                adding = false
+                                            }
+                                        }
+                                    },
+                                    secondaryLabel = if (hasCatalogue) null else stringResource(Res.string.extensions_open),
+                                    onSecondaryClick = ExtensionsPage::open,
                                 )
                             }
                         }
@@ -1183,6 +1213,7 @@ fun HomeScreen(
                                 modifier = Modifier.padding(
                                     horizontal = if (isDesktop) homeSectionPadding else 16.dp,
                                 ),
+                                pose = if (loadFailed) com.nuvio.app.nawflix.MokaPose.OOPS else com.nuvio.app.nawflix.MokaPose.USHER,
                                 title = stringResource(
                                     if (loadFailed) {
                                         Res.string.home_load_failed_title

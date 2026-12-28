@@ -1,5 +1,6 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.features.streams.versionLanguages
 import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.enabledAddons
@@ -25,6 +26,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+
+/** Same rule and same default as the TV app. */
+internal const val STILL_WATCHING_EPISODES = 3
+
+internal fun shouldAskStillWatching(enabled: Boolean, consecutiveAutoPlays: Int): Boolean =
+    enabled && consecutiveAutoPlays >= STILL_WATCHING_EPISODES
 
 internal fun PlayerScreenRuntime.isAtNextEpisodeThreshold(): Boolean {
     if (playbackSnapshotKey != activePlaybackKey || playbackSnapshot.isLoading ||
@@ -216,6 +223,7 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
                 bingeGroupOnly = bingeGroupOnlyManualMode,
                 debridEnabled = debridSettings.canResolvePlayableLinks,
                 activeResolverProviderId = debridSettings.activeResolverProviderId,
+                languages = settings.versionLanguages(),
             )
 
         fun tryBingeGroupOnly(streams: List<StreamItem>): StreamItem? {

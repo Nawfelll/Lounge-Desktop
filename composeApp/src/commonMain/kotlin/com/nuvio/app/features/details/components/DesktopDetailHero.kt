@@ -89,6 +89,7 @@ import nuvio.composeapp.generated.resources.detail_logo_content_description
 import nuvio.composeapp.generated.resources.hero_add_to_library
 import nuvio.composeapp.generated.resources.hero_mark_unwatched
 import nuvio.composeapp.generated.resources.playback_unavailable
+import nuvio.composeapp.generated.resources.playback_unavailable_message
 import nuvio.composeapp.generated.resources.random_episode_title
 import nuvio.composeapp.generated.resources.shuffle_stop
 import nuvio.composeapp.generated.resources.hero_mark_watched
@@ -333,6 +334,14 @@ fun DesktopDetailHero(
                     isActive = shuffleEnabled,
                     onClick = onClick,
                 )
+            }
+            if (!isPrimaryPlayEnabled) {
+                Text(
+                    text = stringResource(Res.string.playback_unavailable_message),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colorScheme.onSurface,
+                )
+                Spacer(modifier = Modifier.height(space.s12))
             }
             DetailActionButtons(
                 modifier = if (onSagaClick == null) Modifier.widthIn(max = 520.dp) else Modifier,

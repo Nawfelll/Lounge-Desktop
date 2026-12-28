@@ -1,9 +1,5 @@
 package com.nuvio.app.features.auth
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -58,7 +54,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -71,7 +66,6 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -88,35 +82,20 @@ import com.nuvio.app.core.auth.DeviceLinkAuthRepository
 import com.nuvio.app.core.auth.DeviceLinkAuthState
 import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.features.settings.AppBrandWordmark
-import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.PI
-import kotlin.math.sin
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.Res
-import nuvio.composeapp.generated.resources.compose_auth_already_have_account
-import nuvio.composeapp.generated.resources.compose_auth_continue_without_account
-import nuvio.composeapp.generated.resources.compose_auth_create_account
-import nuvio.composeapp.generated.resources.compose_auth_dont_have_account
 import nuvio.composeapp.generated.resources.compose_auth_email
 import nuvio.composeapp.generated.resources.compose_auth_or_separator
 import nuvio.composeapp.generated.resources.compose_auth_password
 import nuvio.composeapp.generated.resources.compose_auth_sign_in
-import nuvio.composeapp.generated.resources.compose_auth_sign_in_subtitle
-import nuvio.composeapp.generated.resources.compose_auth_sign_up
-import nuvio.composeapp.generated.resources.compose_auth_sign_up_subtitle
-import nuvio.composeapp.generated.resources.compose_auth_store_locally
 import nuvio.composeapp.generated.resources.compose_auth_tagline
-import nuvio.composeapp.generated.resources.compose_auth_terms_link
-import nuvio.composeapp.generated.resources.compose_auth_terms_prefix
-import nuvio.composeapp.generated.resources.compose_auth_welcome_back
 import org.jetbrains.compose.resources.stringResource
 
 internal val AuthTextPrimary = Color(0xFFF5F7F8)
 internal val AuthTextSecondary = Color(0xFF969CA3)
 private val AuthTextMuted = Color(0xFF6E7178)
-private val AuthPrimaryButtonBackground = Color(0xFFF5F5F5)
-private val AuthPrimaryButtonText = Color(0xFF111111)
+private val AuthPrimaryButtonBackground = Color(0xFFF8CFDF)
+private val AuthPrimaryButtonText = Color(0xFF17131A)
 internal val AuthFieldBackground = Color.White.copy(alpha = 0.04f)
 private val AuthFieldBackgroundMobile = Color.White.copy(alpha = 0.035f)
 internal val AuthFieldBorder = Color.White.copy(alpha = 0.08f)
@@ -133,7 +112,6 @@ private data class AuthFormMetrics(
     val passwordIconSize: Dp,
     val primaryTop: Dp,
     val primaryHeight: Dp,
-    val toggleTop: Dp,
     val dividerTop: Dp,
     val secondaryTop: Dp,
     val secondaryHeight: Dp,
@@ -147,7 +125,6 @@ private val MobileAuthFormMetrics = AuthFormMetrics(
     passwordIconSize = 20.dp,
     primaryTop = 22.dp,
     primaryHeight = 54.dp,
-    toggleTop = 18.dp,
     dividerTop = 28.dp,
     secondaryTop = 24.dp,
     secondaryHeight = 54.dp,
@@ -161,7 +138,6 @@ private val LargeAuthFormMetrics = AuthFormMetrics(
     passwordIconSize = 21.dp,
     primaryTop = 24.dp,
     primaryHeight = 56.dp,
-    toggleTop = 18.dp,
     dividerTop = 30.dp,
     secondaryTop = 26.dp,
     secondaryHeight = 56.dp,
@@ -178,7 +154,6 @@ private fun largeAuthFormMetrics(scale: Float): AuthFormMetrics = LargeAuthFormM
     passwordIconSize = 21.dp * scale,
     primaryTop = 24.dp * scale,
     primaryHeight = 56.dp * scale,
-    toggleTop = 18.dp * scale,
     dividerTop = 30.dp * scale,
     secondaryTop = 26.dp * scale,
     secondaryHeight = 56.dp * scale,
@@ -193,7 +168,6 @@ fun AuthScreen(
     val serverConnectionState by ServerConnectionController.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
-    var isSignUp by rememberSaveable { mutableStateOf(false) }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
@@ -204,21 +178,20 @@ fun AuthScreen(
     var showOfficialServerDialog by rememberSaveable { mutableStateOf(false) }
 
     fun submitAuth() {
-        if (email.isBlank() || password.length < 6 || isLoading) return
+        if (isLoading) return
+        if (email.isBlank() || password.length < 6) {
+            com.nuvio.app.core.ui.NuvioToastController.show(
+                if (email.isBlank()) "Écris ton adresse e-mail." else "Le mot de passe fait au moins 6 caractères.",
+            )
+            return
+        }
         DeviceLinkAuthRepository.cancel()
         isLoading = true
         focusManager.clearFocus(force = true)
         scope.launch {
-            if (isSignUp) AuthRepository.signUpWithEmail(email, password)
-            else AuthRepository.signInWithEmail(email, password)
+            AuthRepository.signInWithEmail(email.trim(), password)
             isLoading = false
         }
-    }
-
-    fun toggleAuthMode() {
-        DeviceLinkAuthRepository.cancel()
-        isSignUp = !isSignUp
-        AuthRepository.clearError()
     }
 
     fun startDeviceLink() {
@@ -269,7 +242,7 @@ fun AuthScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .authGradientBackground(largeScreen = largeScreen),
+                    .authGradientBackground(),
             ) {
                 if (largeScreen) {
                     val largeScale = largeAuthScale(screenWidth)
@@ -280,7 +253,6 @@ fun AuthScreen(
 
                     AuthLargeLayout(
                         modifier = Modifier.fillMaxSize(),
-                        isSignUp = isSignUp,
                         email = email,
                         password = password,
                         passwordVisible = passwordVisible,
@@ -303,12 +275,6 @@ fun AuthScreen(
                         },
                         onPasswordVisibilityToggle = { passwordVisible = !passwordVisible },
                         onSubmit = ::submitAuth,
-                        onToggleAuthMode = ::toggleAuthMode,
-                        onContinueWithoutAccount = {
-                            focusManager.clearFocus(force = true)
-                            DeviceLinkAuthRepository.cancel()
-                            AuthRepository.signInAnonymously()
-                        },
                         onStartDeviceLink = ::startDeviceLink,
                         onCancelDeviceLink = DeviceLinkAuthRepository::cancel,
                         onEmailBoundsChange = { emailFieldBounds = it },
@@ -316,7 +282,6 @@ fun AuthScreen(
                     )
                 } else {
                     AuthMobileLayout(
-                        isSignUp = isSignUp,
                         email = email,
                         password = password,
                         passwordVisible = passwordVisible,
@@ -335,12 +300,6 @@ fun AuthScreen(
                         },
                         onPasswordVisibilityToggle = { passwordVisible = !passwordVisible },
                         onSubmit = ::submitAuth,
-                        onToggleAuthMode = ::toggleAuthMode,
-                        onContinueWithoutAccount = {
-                            focusManager.clearFocus(force = true)
-                            DeviceLinkAuthRepository.cancel()
-                            AuthRepository.signInAnonymously()
-                        },
                         onStartDeviceLink = ::startDeviceLink,
                         onCancelDeviceLink = DeviceLinkAuthRepository::cancel,
                         onEmailBoundsChange = { emailFieldBounds = it },
@@ -413,7 +372,6 @@ fun AuthScreen(
 
 @Composable
 private fun AuthMobileLayout(
-    isSignUp: Boolean,
     email: String,
     password: String,
     passwordVisible: Boolean,
@@ -426,8 +384,6 @@ private fun AuthMobileLayout(
     onPasswordChange: (String) -> Unit,
     onPasswordVisibilityToggle: () -> Unit,
     onSubmit: () -> Unit,
-    onToggleAuthMode: () -> Unit,
-    onContinueWithoutAccount: () -> Unit,
     onStartDeviceLink: () -> Unit,
     onCancelDeviceLink: () -> Unit,
     onEmailBoundsChange: (Rect) -> Unit,
@@ -456,7 +412,6 @@ private fun AuthMobileLayout(
             Spacer(modifier = Modifier.height(64.dp))
 
             AuthHeading(
-                isSignUp = isSignUp,
                 headingStyle = MaterialTheme.typography.headlineLarge.copy(
                     color = AuthTextPrimary,
                     fontSize = 28.sp,
@@ -474,7 +429,6 @@ private fun AuthMobileLayout(
             Spacer(modifier = Modifier.height(28.dp))
 
             AuthForm(
-                isSignUp = isSignUp,
                 email = email,
                 password = password,
                 passwordVisible = passwordVisible,
@@ -487,8 +441,6 @@ private fun AuthMobileLayout(
                 onPasswordChange = onPasswordChange,
                 onPasswordVisibilityToggle = onPasswordVisibilityToggle,
                 onSubmit = onSubmit,
-                onToggleAuthMode = onToggleAuthMode,
-                onContinueWithoutAccount = onContinueWithoutAccount,
                 onStartDeviceLink = onStartDeviceLink,
                 onCancelDeviceLink = onCancelDeviceLink,
                 onEmailBoundsChange = onEmailBoundsChange,
@@ -501,7 +453,6 @@ private fun AuthMobileLayout(
 @Composable
 private fun AuthLargeLayout(
     modifier: Modifier = Modifier,
-    isSignUp: Boolean,
     email: String,
     password: String,
     passwordVisible: Boolean,
@@ -518,8 +469,6 @@ private fun AuthLargeLayout(
     onPasswordChange: (String) -> Unit,
     onPasswordVisibilityToggle: () -> Unit,
     onSubmit: () -> Unit,
-    onToggleAuthMode: () -> Unit,
-    onContinueWithoutAccount: () -> Unit,
     onStartDeviceLink: () -> Unit,
     onCancelDeviceLink: () -> Unit,
     onEmailBoundsChange: (Rect) -> Unit,
@@ -541,7 +490,7 @@ private fun AuthLargeLayout(
             )
             Spacer(modifier = Modifier.height(32.dp * scale))
             Text(
-                text = stringResource(Res.string.compose_auth_tagline),
+                text = "De Nuvio vers Lounge",
                 modifier = Modifier.widthIn(max = 440.dp * scale),
                 style = MaterialTheme.typography.displayLarge.copy(
                     color = AuthTextPrimary,
@@ -552,7 +501,7 @@ private fun AuthLargeLayout(
             )
             Spacer(modifier = Modifier.height(18.dp * scale))
             Text(
-                text = stringResource(Res.string.compose_auth_sign_up_subtitle),
+                text = "Ta bibliothèque, tes reprises, tes playlists et tes extensions te suivent.",
                 modifier = Modifier.widthIn(max = 400.dp * scale),
                 style = MaterialTheme.typography.bodyLarge.copy(
                     color = AuthTextSecondary,
@@ -584,7 +533,6 @@ private fun AuthLargeLayout(
                     .padding(horizontal = formHorizontalPadding),
             ) {
                 AuthHeading(
-                    isSignUp = isSignUp,
                     headingStyle = MaterialTheme.typography.headlineLarge.copy(
                         color = AuthTextPrimary,
                         fontSize = (30f * scale).sp,
@@ -602,7 +550,6 @@ private fun AuthLargeLayout(
                 Spacer(modifier = Modifier.height(32.dp * scale))
 
                 AuthForm(
-                    isSignUp = isSignUp,
                     email = email,
                     password = password,
                     passwordVisible = passwordVisible,
@@ -616,8 +563,6 @@ private fun AuthLargeLayout(
                     onPasswordChange = onPasswordChange,
                     onPasswordVisibilityToggle = onPasswordVisibilityToggle,
                     onSubmit = onSubmit,
-                    onToggleAuthMode = onToggleAuthMode,
-                    onContinueWithoutAccount = onContinueWithoutAccount,
                     onStartDeviceLink = onStartDeviceLink,
                     onCancelDeviceLink = onCancelDeviceLink,
                     onEmailBoundsChange = onEmailBoundsChange,
@@ -653,7 +598,6 @@ private fun AuthBrandLockup(
 
 @Composable
 private fun AuthHeading(
-    isSignUp: Boolean,
     headingStyle: TextStyle,
     subtitleStyle: TextStyle,
 ) {
@@ -661,36 +605,17 @@ private fun AuthHeading(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        AnimatedContent(
-            targetState = isSignUp,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "authHeading",
-        ) { signUp ->
-            Text(
-                text = if (signUp) stringResource(Res.string.compose_auth_create_account)
-                else stringResource(Res.string.compose_auth_welcome_back),
-                style = headingStyle,
-                color = AuthTextPrimary,
-            )
-        }
-        AnimatedContent(
-            targetState = isSignUp,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "authSubtitle",
-        ) { signUp ->
-            Text(
-                text = if (signUp) stringResource(Res.string.compose_auth_sign_up_subtitle)
-                else stringResource(Res.string.compose_auth_sign_in_subtitle),
-                style = subtitleStyle,
-                color = AuthTextSecondary,
-            )
-        }
+        Text(text = "Récupère ton profil Nuvio", style = headingStyle, color = AuthTextPrimary)
+        Text(
+            text = "Connecte-toi à Nuvio. Ensuite, tu choisis le compte Google qui gardera ton profil dans Lounge.",
+            style = subtitleStyle,
+            color = AuthTextSecondary,
+        )
     }
 }
 
 @Composable
 private fun AuthForm(
-    isSignUp: Boolean,
     email: String,
     password: String,
     passwordVisible: Boolean,
@@ -704,14 +629,11 @@ private fun AuthForm(
     onPasswordChange: (String) -> Unit,
     onPasswordVisibilityToggle: () -> Unit,
     onSubmit: () -> Unit,
-    onToggleAuthMode: () -> Unit,
-    onContinueWithoutAccount: () -> Unit,
     onStartDeviceLink: () -> Unit,
     onCancelDeviceLink: () -> Unit,
     onEmailBoundsChange: (Rect) -> Unit,
     onPasswordBoundsChange: (Rect) -> Unit,
 ) {
-    val uriHandler = LocalUriHandler.current
     Column(
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -767,19 +689,10 @@ private fun AuthForm(
             )
         }
 
-        if (isSignUp) {
-            Spacer(modifier = Modifier.height(14.dp * scale))
-            AuthTermsAcknowledgement(
-                scale = scale,
-                onTermsClick = { uriHandler.openUri("https://nuvio.tv/terms") },
-            )
-        }
-
         Spacer(modifier = Modifier.height(metrics.primaryTop))
 
         AuthPrimaryButton(
-            text = if (isSignUp) stringResource(Res.string.compose_auth_create_account)
-            else stringResource(Res.string.compose_auth_sign_in),
+            text = stringResource(Res.string.compose_auth_sign_in),
             isLoading = isLoading,
             enabled = !isLoading,
             height = metrics.primaryHeight,
@@ -787,21 +700,10 @@ private fun AuthForm(
             onClick = onSubmit,
         )
 
-        Spacer(modifier = Modifier.height(metrics.toggleTop))
-
-        AuthModeToggle(
-            isSignUp = isSignUp,
-            scale = scale,
-            onToggleAuthMode = onToggleAuthMode,
-        )
-
-        Spacer(modifier = Modifier.height(metrics.dividerTop))
-
-        AuthDivider(scale = scale)
-
-        Spacer(modifier = Modifier.height(metrics.secondaryTop))
-
-        if (!isSignUp && deviceLinkEnabled) {
+        if (deviceLinkEnabled) {
+            Spacer(modifier = Modifier.height(metrics.dividerTop))
+            AuthDivider(scale = scale)
+            Spacer(modifier = Modifier.height(metrics.secondaryTop))
             DeviceLinkAuthSection(
                 state = deviceLinkAuthState,
                 enabled = !isLoading,
@@ -810,64 +712,14 @@ private fun AuthForm(
                 onStart = onStartDeviceLink,
                 onCancel = onCancelDeviceLink,
             )
-
-            Spacer(modifier = Modifier.height(14.dp * scale))
         }
 
-        AuthSecondaryButton(
-            text = stringResource(Res.string.compose_auth_continue_without_account),
-            enabled = !isLoading,
-            height = metrics.secondaryHeight,
-            scale = scale,
-            onClick = onContinueWithoutAccount,
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        Text(
-            text = stringResource(Res.string.compose_auth_store_locally),
-            modifier = Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.bodyMedium.copy(
-                color = AuthTextMuted,
-                fontSize = (13f * scale).sp,
-                lineHeight = (18f * scale).sp,
-                fontWeight = FontWeight.Normal,
-            ),
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@Composable
-private fun AuthTermsAcknowledgement(
-    scale: Float,
-    onTermsClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(Res.string.compose_auth_terms_prefix),
-            style = MaterialTheme.typography.bodyMedium.copy(
-                color = AuthTextSecondary,
-                fontSize = (13f * scale).sp,
-                lineHeight = (18f * scale).sp,
-                fontWeight = FontWeight.Normal,
-            ),
-        )
-        Spacer(modifier = Modifier.width(4.dp * scale))
-        Text(
-            text = stringResource(Res.string.compose_auth_terms_link),
-            modifier = Modifier.clickable(onClick = onTermsClick),
-            style = MaterialTheme.typography.bodyMedium.copy(
-                color = AuthTextPrimary,
-                fontSize = (13f * scale).sp,
-                lineHeight = (18f * scale).sp,
-                fontWeight = FontWeight.SemiBold,
-            ),
-        )
+        com.nuvio.app.nawflix.backToWelcome.value?.let { back ->
+            Spacer(modifier = Modifier.height(8.dp))
+            androidx.compose.material3.TextButton(onClick = back, modifier = Modifier.fillMaxWidth()) {
+                Text("Retour à l’accueil de Lounge", color = AuthTextSecondary)
+            }
+        }
     }
 }
 
@@ -1012,57 +864,6 @@ internal fun AuthPrimaryButton(
 }
 
 @Composable
-private fun AuthModeToggle(
-    isSignUp: Boolean,
-    scale: Float,
-    onToggleAuthMode: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AnimatedContent(
-            targetState = isSignUp,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "authTogglePrompt",
-        ) { signUp ->
-            Text(
-                text = if (signUp) {
-                    stringResource(Res.string.compose_auth_already_have_account).trimEnd()
-                } else {
-                    stringResource(Res.string.compose_auth_dont_have_account).trimEnd()
-                },
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    color = AuthTextSecondary,
-                    fontSize = (14f * scale).sp,
-                    lineHeight = (20f * scale).sp,
-                    fontWeight = FontWeight.Normal,
-                ),
-            )
-        }
-        Spacer(modifier = Modifier.width(6.dp))
-        AnimatedContent(
-            targetState = isSignUp,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "authToggleAction",
-        ) { signUp ->
-            Text(
-                text = if (signUp) stringResource(Res.string.compose_auth_sign_in)
-                else stringResource(Res.string.compose_auth_sign_up),
-                modifier = Modifier.clickable(onClick = onToggleAuthMode),
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    color = AuthTextPrimary,
-                    fontSize = (14f * scale).sp,
-                    lineHeight = (20f * scale).sp,
-                    fontWeight = FontWeight.SemiBold,
-                ),
-            )
-        }
-    }
-}
-
-@Composable
 private fun AuthDivider(scale: Float) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -1129,53 +930,8 @@ internal fun AuthSecondaryButton(
     }
 }
 
-private fun Modifier.authGradientBackground(largeScreen: Boolean): Modifier = drawWithCache {
-    val angleDegrees = if (largeScreen) 122.0 else 148.0
-    val angleRadians = angleDegrees * PI / 180.0
-    val directionX = sin(angleRadians).toFloat()
-    val directionY = (-cos(angleRadians)).toFloat()
-    val halfLength = (abs(size.width * directionX) + abs(size.height * directionY)) / 2f
-    val center = Offset(size.width / 2f, size.height / 2f)
-    val start = Offset(
-        x = center.x - directionX * halfLength,
-        y = center.y - directionY * halfLength,
-    )
-    val end = Offset(
-        x = center.x + directionX * halfLength,
-        y = center.y + directionY * halfLength,
-    )
-    val colorStops = if (largeScreen) {
-        arrayOf(
-            0f to Color(0xFF21113B),
-            0.14f to Color(0xFF21113B),
-            0.26f to Color(0xFF1A0E2F),
-            0.36f to Color(0xFF130A23),
-            0.48f to Color(0xFF0A060F),
-            0.60f to Color(0xFF050408),
-            0.70f to Color.Black,
-            1f to Color.Black,
-        )
-    } else {
-        arrayOf(
-            0f to Color(0xFF21113B),
-            0.12f to Color(0xFF21113B),
-            0.24f to Color(0xFF1A0E2F),
-            0.34f to Color(0xFF130A23),
-            0.44f to Color(0xFF0A060F),
-            0.58f to Color(0xFF050408),
-            0.64f to Color.Black,
-            1f to Color.Black,
-        )
-    }
-    val brush = Brush.linearGradient(
-        colorStops = colorStops,
-        start = start,
-        end = end,
-    )
-    onDrawBehind {
-        drawRect(brush = brush)
-    }
-}
+private fun Modifier.authGradientBackground(): Modifier =
+    background(Brush.verticalGradient(listOf(Color(0xFF211920), Color(0xFF09090D))))
 
 private fun LayoutCoordinates.boundsInRoot(): Rect {
     val position = positionInRoot()

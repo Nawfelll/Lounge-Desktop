@@ -1,5 +1,6 @@
 package com.nuvio.app
 
+import androidx.compose.ui.focus.onFocusChanged
 import nuvio.composeapp.generated.resources.compose_search_discover_title
 import androidx.compose.material.icons.rounded.Explore
 import com.nuvio.app.nawflix.Glass
@@ -128,11 +129,14 @@ internal fun MainTabsDestination(
         val sidebarHoverSource = remember { MutableInteractionSource() }
         val isSidebarHovered by sidebarHoverSource.collectIsHoveredAsState()
         var isProfileStackVisible by remember { mutableStateOf(false) }
+        // Tab key: the names show too. A mouse click also moves the focus, and must not keep the bar open.
+        var isSidebarFocused by remember { mutableStateOf(false) }
+        val keyboardInUse = androidx.compose.ui.platform.LocalInputModeManager.current.inputMode == androidx.compose.ui.input.InputMode.Keyboard
 
         val isSidebarExpanded = when (navBarStyleSetting) {
             NavBarStyle.EXPANDED -> true
             NavBarStyle.COMPACT -> isProfileStackVisible
-            else -> isSidebarHovered || isProfileStackVisible // ADAPTIVE
+            else -> isSidebarHovered || isProfileStackVisible || (isSidebarFocused && keyboardInUse) // ADAPTIVE
         }
 
         val animatedSidebarWidth by animateDpAsState(
@@ -303,7 +307,7 @@ internal fun MainTabsDestination(
                             hoverSource = sidebarHoverSource,
                             profileStackVisible = isProfileStackVisible,
                             onProfileStackVisibleChange = { isProfileStackVisible = it },
-                            modifier = Modifier.align(Alignment.CenterStart),
+                            modifier = Modifier.align(Alignment.CenterStart).onFocusChanged { isSidebarFocused = it.hasFocus },
                             backdrop = sidebarBackdrop,
                         )
                     } else {
@@ -318,7 +322,7 @@ internal fun MainTabsDestination(
                             hoverSource = sidebarHoverSource,
                             profileStackVisible = isProfileStackVisible,
                             onProfileStackVisibleChange = { isProfileStackVisible = it },
-                            modifier = Modifier.align(Alignment.CenterStart),
+                            modifier = Modifier.align(Alignment.CenterStart).onFocusChanged { isSidebarFocused = it.hasFocus },
                         )
                     }
                 }

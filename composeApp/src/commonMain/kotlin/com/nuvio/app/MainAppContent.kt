@@ -515,6 +515,13 @@ internal fun MainAppContent(
         )
     }
 
+    LaunchedEffect(Unit) {
+        if (com.nuvio.app.nawflix.moveToGoogle.value) {
+            com.nuvio.app.nawflix.moveToGoogle.value = false
+            activateTab(AppScreenTab.Friend)
+        }
+    }
+
     LaunchedEffect(initialTab) {
         snapshotFlow { selectedTab }.collectLatest { tab ->
             NativeTabBridge.publishSelectedTab(tab.toNativeNavigationTab())
@@ -769,6 +776,13 @@ internal fun MainAppContent(
             resumePromptItem = null
         }
     }
+
+        LaunchedEffect(navController) {
+            if (!ownsAppRuntime) return@LaunchedEffect
+            com.nuvio.app.nawflix.ExtensionsPage.requests.collect {
+                navController.navigate(AddonsSettingsRoute(addonsSettingsTitle)) { launchSingleTop = true }
+            }
+        }
 
         LaunchedEffect(navController) {
             if (!ownsAppRuntime) return@LaunchedEffect

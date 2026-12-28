@@ -36,6 +36,8 @@ interface PlayerEngineController {
     ) {}
     fun setSubtitleVisible(visible: Boolean) {}
     fun setSubtitleDelayMs(delayMs: Int) {}
+    /** Later sound when positive, for headphones or a file out of step with its picture. */
+    fun setAudioDelayMs(delayMs: Int) {}
     fun configureIosVideoOutput(settings: PlayerSettingsUiState) {}
     fun updateNowPlayingMetadata(info: PlayerNowPlayingInfo) {}
     fun clearNowPlayingInfo() {}
@@ -141,6 +143,9 @@ data class PlayerControlsState(
     val pipWindowTitle: String = "",
     val playbackErrorTitle: String = "Playback error",
     val playbackErrorMessage: String = "",
+    val playbackErrorDetail: String = "",
+    val playbackErrorSourcesLabel: String = "",
+    val playbackErrorRetryLabel: String = "",
     val playbackErrorActionLabel: String = "Go back",
     val sourcesPanelTitle: String = "Sources",
     val episodesPanelTitle: String = "Episodes",
@@ -178,6 +183,7 @@ data class PlayerControlsState(
     val noneLabel: String = "None",
     val fetchSubtitlesLabel: String = "Tap to fetch subtitles",
     val subtitleDelayLabel: String = "Subtitle Delay",
+    val audioDelayLabel: String = "Audio Delay",
     val resetLabel: String = "Reset",
     val autoSyncLabel: String = "Auto Sync",
     val reloadSmallLabel: String = "Reload",
@@ -294,6 +300,7 @@ data class PlayerControlsState(
     val useCustomSubtitles: Boolean = false,
     val subtitleStyle: SubtitleStyleState = SubtitleStyleState.DEFAULT,
     val subtitleDelayMs: Int = 0,
+    val audioDelayMs: Int = 0,
     val hasSelectedAddonSubtitle: Boolean = false,
     val subtitleAutoSyncCapturedPositionMs: Long = -1L,
     val subtitleAutoSyncCues: List<PlayerControlSubtitleCueItem> = emptyList(),

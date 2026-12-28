@@ -249,7 +249,12 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
 
     LaunchedEffect(playbackSession.videoId) {
         subtitleDelayMs = PlayerTrackPreferenceStorage.loadSubtitleDelayMs(playbackSession.videoId) ?: 0
+        audioDelayMs = PlayerTrackPreferenceStorage.loadAudioDelayMs(playbackSession.videoId) ?: 0
         subtitleAutoSyncState = SubtitleAutoSyncUiState()
+    }
+
+    LaunchedEffect(playerController, audioDelayMs) {
+        playerController?.setAudioDelayMs(audioDelayMs)
     }
 
     LaunchedEffect(playerController, subtitleDelayMs) {
@@ -937,10 +942,16 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         if (shouldShow && !showNextEpisodeCard) {
             showNextEpisodeCard = true
             if (playerSettingsUiState.streamAutoPlayNextEpisodeEnabled && nextEpisodeInfo?.hasAired == true && !isPartyControlLocked) {
-                playNextEpisode(automatic = true)
+                // Asleep in front of the series: the card stays there and waits for a click.
+                if (shouldAskStillWatching(playerSettingsUiState.stillWatchingEnabled, consecutiveAutoPlays)) {
+                    askingStillWatching = true
+                } else {
+                    playNextEpisode(automatic = true)
+                }
             }
         } else if (!shouldShow) {
             showNextEpisodeCard = false
+            askingStillWatching = false
         }
     }
 }

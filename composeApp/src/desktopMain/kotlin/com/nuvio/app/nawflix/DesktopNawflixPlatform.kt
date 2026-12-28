@@ -76,6 +76,10 @@ internal object DesktopNawflixPlatform : NawflixPlatform {
     internal fun FriendsActivity() {
         com.nawflix.friend.HistoryHost(com.nuvio.app.features.party.PartyRepository,::duoProfile) { duo.getString(it) }
         androidx.compose.runtime.LaunchedEffect(Unit){
+            com.nuvio.app.features.updater.UpdateGate.beforeRestart={saveLinkedProfile()}
+            com.nuvio.app.nawflix.disk.resumeSharing()
+        }
+        androidx.compose.runtime.LaunchedEffect(Unit){
             // Conflate rapid player ticks without cancelling a vault commit halfway.
             // Also back up infrequent changes (settings, add-ons) while idle.
             launch {

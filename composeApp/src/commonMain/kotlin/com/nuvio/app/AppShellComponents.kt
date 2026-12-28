@@ -1,5 +1,7 @@
 package com.nuvio.app
 
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.border
 import nuvio.composeapp.generated.resources.compose_search_discover_title
 import androidx.compose.material.icons.rounded.Explore
 import com.nuvio.app.nawflix.soft
@@ -1050,6 +1052,8 @@ private fun DesktopSidebarItem(
 
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
+    val focused by source.collectIsFocusedAsState()
+    val keyboardInUse = androidx.compose.ui.platform.LocalInputModeManager.current.inputMode == androidx.compose.ui.input.InputMode.Keyboard
     val haze by animateFloatAsState(if (hovered && !selected) .12f else 0f, soft(), label = "sidebar_hover")
     Box(
         modifier = Modifier
@@ -1058,6 +1062,7 @@ private fun DesktopSidebarItem(
             .padding(horizontal = DesktopSidebarBubbleInset, vertical = 3.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(Color.White.copy(alpha = haze))
+            .then(if (focused && keyboardInUse) Modifier.border(2.dp, Color.White, RoundedCornerShape(24.dp)) else Modifier)
             .clickable(source, indication = null, role = Role.Button, onClick = onClick),
     ) {
         Row(

@@ -1,6 +1,7 @@
 package com.nawflix.friend
 
 import com.nuvio.app.features.party.PartyRepository
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -319,7 +320,9 @@ internal fun FriendReminder(){
         }
     }
     next?.takeIf{it.str("starts").toLongOrNull()!=null}?.let{e->
-        Column(Modifier.widthIn(max=300.dp).background(Color(0xE51A141E),RoundedCornerShape(14.dp)).padding(horizontal=16.dp,vertical=11.dp)){
+        val open=com.nuvio.app.nawflix.LocalOpenLounge.current
+        Column(Modifier.widthIn(max=300.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xE51A141E))
+            .clickable(enabled=open!=null){open?.invoke()}.padding(horizontal=16.dp,vertical=11.dp)){
             Short("Lounge   "+localDate(e.str("starts").toLong(),"EEE d MMM 'à' HH:mm"),13,pink)
             Short(e.str("film"),16)
         }

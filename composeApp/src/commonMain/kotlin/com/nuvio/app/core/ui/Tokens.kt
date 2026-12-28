@@ -15,6 +15,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+internal object LoungeColors {
+    val pink = Color(0xFFF8CFDF)
+    val pressed = Color(0xFFEFB5CC)
+    val ink = Color(0xFF17131A)
+    val error = Color(0xFFFFAB7A)
+
+    fun contentOn(color: Color, fallback: Color): Color =
+        if (color == pink || color == pressed || color == error) ink else fallback
+}
+
 object NuvioTokens {
     object Space {
         val none = 0.dp
@@ -396,11 +406,11 @@ internal fun defaultNuvioThemeTokens(
             textPrimary = textPrimary,
             textSecondary = textSecondary,
             textMuted = textMuted,
-            textDisabled = textMuted.copy(alpha = NuvioTokens.Opacity.disabled),
+            textDisabled = Color(0xFF8E939A),
             textInverse = Color(0xFF111111),
             accent = accent,
             accentStrong = accentStrong,
-            onAccent = palette.onSecondary,
+            onAccent = LoungeColors.contentOn(accent, palette.onSecondary),
             focusRing = palette.focusRing,
             focusBackground = palette.focusBackground,
             borderSubtle = borderSubtle,
@@ -410,7 +420,7 @@ internal fun defaultNuvioThemeTokens(
             borderSelected = accent.copy(alpha = NuvioTokens.Opacity.strong),
             success = Color(0xFF66BB6A),
             warning = Color(0xFFFFC857),
-            danger = colorScheme?.error ?: Color(0xFFE36A8A),
+            danger = colorScheme?.error ?: LoungeColors.error,
             info = Color(0xFF42A5F5),
             neutral = textMuted,
             overlayScrim = overlayScrim,

@@ -797,6 +797,7 @@ internal fun libraryMembershipWithRemovedList(
 internal fun String.toLibraryDisplayTitle(): String {
     val normalized = trim()
     if (normalized.isBlank()) return localizedLibraryOtherTitle()
+    if (normalized.lowercase() in listOf("movie", "series")) return com.nuvio.app.core.i18n.localizedMediaTypeLabel(normalized)
 
     return normalized
         .split('-', '_', ' ')

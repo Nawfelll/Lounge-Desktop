@@ -162,13 +162,12 @@ internal fun RewindStory(period:Period,r:JsonObject) {
     val duration=when{
         seconds>=3600->"%d h %02d".format(seconds/3600,seconds/60%60)
         seconds>=60->"%d min".format(seconds/60)
-        seconds>0->"$seconds s"
         else->""
     }
     val slides=buildList<Triple<String,String,String>>{
         val n=r.str("total").toIntOrNull()?:0
         val titles=if(n==1)"1 lecture dans ton historique" else "$n lectures dans ton historique"
-        if(n>0)add(Triple("Ton temps cinéma",duration.ifBlank{n.toString()},if(duration.isBlank())"Lectures enregistrées" else titles))
+        if(n>0)add(Triple("Ton temps cinéma",duration.ifBlank{n.toString()},if(duration.isBlank()){if(n==1)"lecture enregistrée" else "lectures enregistrées"} else titles))
         val top=r.rows("favorites")
         if(top.isNotEmpty())add(Triple("Tes meilleures notes",top.first().str("caption"),top.first().str("stars")+"/5"+top.drop(1).joinToString(""){"     "+it.str("caption")+"   "+it.str("stars")+"/5"}))
         if(r.str("genre")!="")add(Triple("Ton genre le plus fréquent",r.str("genre"),"D’après tes lectures enregistrées"))

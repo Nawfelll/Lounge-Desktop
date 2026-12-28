@@ -31,6 +31,9 @@ internal class PlaybackAvailability(
     private val addons: List<ManagedAddon>,
     private val plugins: PluginsUiState,
 ) {
+    /** At startup the extensions are still being read: nothing is known to be missing yet. */
+    val loading: Boolean get() = addons.any { it.enabled && it.manifest == null && it.isRefreshing }
+
     fun canStream(type: String, videoId: String): Boolean =
         hasCompatiblePlaybackSource(addons, plugins, type, videoId) ||
             MetaDetailsRepository.findEmbeddedStreams(videoId).isNotEmpty() ||

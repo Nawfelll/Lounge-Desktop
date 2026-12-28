@@ -483,6 +483,7 @@
     <string name="compose_player_select_addon_subtitle_first">Select an addon subtitle first</string>
     <string name="compose_player_subs">Subs</string>
     <string name="compose_player_subtitle_delay">Subtitle Delay</string>
+    <string name="compose_player_audio_delay">Audio Delay</string>
     <string name="compose_player_subtitles">Subtitles</string>
     <string name="compose_player_text_opacity">Text Opacity</string>
     <string name="compose_player_brightness_level">Brightness %1$s</string>
@@ -1127,6 +1128,9 @@
     <string name="settings_playback_anime_skip_description">Also search AnimeSkip for skip timestamps (requires client ID).</string>
     <string name="settings_playback_auto_play_next_episode">Auto-play Next Episode</string>
     <string name="settings_playback_auto_play_next_episode_description">Start next episode automatically when prompt appears.</string>
+    <string name="settings_playback_still_watching">Still watching?</string>
+    <string name="settings_playback_still_watching_description">Ask for a click after three episodes played in a row on their own.</string>
+    <string name="player_still_watching">Still watching? Click to continue</string>
     <string name="settings_playback_auto_play_next_episode_fallback">Fallback when binge group fails</string>
     <string name="settings_playback_auto_play_next_episode_fallback_description">Auto-select first available stream if binge group is not found. When off, shows the stream picker instead.</string>
     <string name="settings_playback_decoder_device_only">Device decoders only</string>
@@ -1758,7 +1762,7 @@
     <string name="streams_empty_load_failed_message">The installed stream addons failed to return a valid stream response.</string>
     <string name="streams_empty_load_failed_title">Could not load streams</string>
     <string name="playback_unavailable">Playback unavailable</string>
-    <string name="playback_unavailable_message">Playback isn’t available for this title with your current setup.</string>
+    <string name="playback_unavailable_message">None of your extensions offers this title. Add one, or plug in a disk.</string>
     <string name="streams_empty_no_addons_message">Install an addon first to load streams for this title.</string>
     <string name="streams_empty_no_stream_addon_message">Your installed addons do not provide streams for this type of title.</string>
     <string name="streams_empty_no_stream_addon_title">No stream addon available</string>
@@ -2624,4 +2628,14 @@
     <string name="subtitle_reset_appearance">Reset appearance</string>
     <string name="settings_group_picture_sound">Picture and sound</string>
     <string name="settings_group_advanced">Advanced</string>
+    <string name="extensions_open">Open extensions</string>
+    <string name="extensions_manage">Manage my extensions</string>
+    <string name="home_empty_add_catalogue">Add the film catalogue</string>
+    <string name="home_empty_adding_catalogue">Adding…</string>
+    <string name="details_choose_version">Choose a version</string>
+    <string name="settings_group_sources">Extensions and disks</string>
+    <string name="settings_disks_description">Films and series from a disk, a USB drive or a folder on this computer</string>
+    <string name="player_error_plain">This version could not be played.</string>
+    <string name="player_error_other_version">Choose another version</string>
+    <string name="player_error_retry">Try again</string>
 </resources>

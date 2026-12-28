@@ -184,13 +184,15 @@ class FriendAlphaTest {
         assertTrue(!accepted)
     }
     @Test fun welcomeUsesTheHousehold(){
-        var skip=false
-        ui.setContent {LoungeWelcome(repo,{},{skip=true},{})}
+        var local=false
+        var nuvio=false
+        ui.setContent {LoungeWelcome(repo,{local=true},{nuvio=true},{})}
         waitFor("Continuer avec Google")
         capture("foyer")
-        ui.onNodeWithText("Continuer sans compte").assertDoesNotExist()
-        click("Retrouver ma bibliothèque")
-        assertTrue(skip)
+        click("Continuer sans compte")
+        assertTrue(local && !nuvio)
+        click("Migrer de Nuvio vers Lounge")
+        assertTrue(nuvio)
     }
     @Test fun trackIsComplete(){
         val track=introTrack()

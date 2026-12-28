@@ -18,8 +18,8 @@ using System.Windows.Media.Imaging;
 #endif
 [assembly: AssemblyCompany("Nawfel")]
 [assembly: AssemblyProduct("Lounge")]
-[assembly: AssemblyVersion("3.0.4.0")]
-[assembly: AssemblyFileVersion("3.0.4.0")]
+[assembly: AssemblyVersion("3.0.5.0")]
+[assembly: AssemblyFileVersion("3.0.5.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2")]
 
 internal partial class Goodbye {
@@ -154,7 +154,7 @@ internal partial class Goodbye {
         Build();
 #if PREVIEW
         art.Clock=1.6;
-        path.Text=@"C:\Users\Moka\AppData\Local\Programs\Lounge Desktop\3.0.4";
+        path.Text=@"C:\Users\Moka\AppData\Local\Programs\Lounge Desktop\3.0.5";
         root.Measure(new Size(840,560));root.Arrange(new Rect(0,0,840,560));root.UpdateLayout();
         var bmp=new RenderTargetBitmap(840,560,96,96,PixelFormats.Pbgra32);
         bmp.Render(root);var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bmp));

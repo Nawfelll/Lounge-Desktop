@@ -1,5 +1,6 @@
 package com.nuvio.app.features.settings
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,6 +69,9 @@ private fun AccountSettingsBody(
     val scope = rememberCoroutineScope()
     val platform=com.nuvio.app.nawflix.Nawflix.platform
     val linked=platform.playbackLinked()
+    // Without an account, this PC holds the only copy.
+    val localOnly=(authState as? AuthState.Authenticated)?.isAnonymous==true && !linked
+    val openLounge=com.nuvio.app.nawflix.LocalOpenLounge.current
     var saving by remember{mutableStateOf(false)}
     var failed by remember{mutableStateOf<String?>(null)}
     var showSignOutConfirm by remember { mutableStateOf(false) }
@@ -92,10 +96,8 @@ private fun AccountSettingsBody(
                     AccountInfoRow(
                         label = stringResource(Res.string.settings_account_status),
                         value = if(linked && state.isAnonymous) "Lounge • Google" else if (state.isAnonymous) {
-                            stringResource(Res.string.settings_account_status_anonymous)
-                        } else {
-                            stringResource(Res.string.settings_account_status_signed_in)
-                        },
+                            "Sans compte, sur ce PC"
+                        } else if(linked) "Nuvio, sauvegardé avec Google" else "Ancien compte Nuvio",
                         valueColor = MaterialTheme.colorScheme.primary,
                     )
                     state.email?.takeUnless { state.isAnonymous }?.let { email ->
@@ -119,11 +121,20 @@ private fun AccountSettingsBody(
         if(linked){
             Text(if(saving)"Vérification en cours…" else "Sauvegarde Lounge activée pour ce profil. Les autres profils se transfèrent séparément depuis Lounge.",color=MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        if(!linked && authState is AuthState.Authenticated){
+            Text(if(localOnly)"Ta bibliothèque, tes reprises et tes extensions existent seulement sur ce PC. Avec Google, tu les retrouves sur tes autres PC et tu ouvres l’espace Lounge."
+                else "Transfère ton profil vers Google pour garder ta bibliothèque, tes reprises et tes extensions dans Lounge.",color=MaterialTheme.colorScheme.onSurfaceVariant)
+            openLounge?.let{open->
+                NuvioPrimaryButton(text=if(localOnly)"Continuer avec Google" else "Transférer vers Google",modifier=if(com.nuvio.app.isDesktop)Modifier.widthIn(max=320.dp) else Modifier,onClick=open)
+            }
+        }
         failed?.let{Text(it,color=MaterialTheme.colorScheme.error)}
-        NuvioPrimaryButton(
+        if(linked || openLounge==null)NuvioPrimaryButton(
             text = stringResource(Res.string.settings_account_sign_out),
             onClick = { showSignOutConfirm = true },
-        )
+        ) else androidx.compose.material3.TextButton(onClick={showSignOutConfirm=true}){
+            Text(if(localOnly)"Quitter et effacer ce profil" else stringResource(Res.string.settings_account_sign_out))
+        }
 
         if (canDeleteAccount) {
             DeleteAccountCard(
@@ -137,11 +148,12 @@ private fun AccountSettingsBody(
     }
 
     NuvioStatusModal(
-        title = stringResource(Res.string.settings_account_sign_out_confirm_title),
-        message = if(linked)"Lounge va vérifier la sauvegarde de ce profil avant de déconnecter ce PC. Les fichiers locaux non synchronisés ne font pas partie de la sauvegarde." else stringResource(Res.string.settings_account_sign_out_confirm_message),
+        title = if(localOnly)"Tout effacer de ce PC ?" else stringResource(Res.string.settings_account_sign_out_confirm_title),
+        destructive = localOnly,
+        message = if(localOnly)"Sans compte, il n’existe aucune autre copie. Ta bibliothèque, tes reprises, tes playlists et tes extensions seront effacées pour de bon. Pour les garder, annule et choisis « Continuer avec Google »." else if(linked)"Lounge va vérifier la sauvegarde de ce profil avant de déconnecter ce PC. Les fichiers locaux non synchronisés ne font pas partie de la sauvegarde." else stringResource(Res.string.settings_account_sign_out_confirm_message),
         isBusy = saving,
         isVisible = showSignOutConfirm,
-        confirmText = stringResource(Res.string.settings_account_sign_out),
+        confirmText = if(localOnly)"Tout effacer" else stringResource(Res.string.settings_account_sign_out),
         dismissText = stringResource(Res.string.action_cancel),
         onConfirm = {
             if(saving)return@NuvioStatusModal

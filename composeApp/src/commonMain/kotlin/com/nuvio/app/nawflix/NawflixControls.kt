@@ -39,7 +39,7 @@ private val Ink = Color(0xFF111216)
 /** A clear pane, for the buttons. */
 internal val PaleGlass = Color.White.copy(alpha = .12f)
 
-/** White means "under the pointer" and nothing else. At rest: the theme colour, or a quiet translucent block. */
+/** The main action is candy glass, the others clear glass. White means "under the pointer". */
 @Composable
 fun NawflixButton(
     label: String,
@@ -56,14 +56,14 @@ fun NawflixButton(
     val focused by source.collectIsFocusedAsState()
     val lit = enabled && (hovered || focused)
     val background = when {
+        primary -> if (Glass.on) Color.Transparent else palette.secondary
         lit -> Color.White
-        primary -> palette.secondary
         Glass.on -> Color.Transparent
         else -> Color.White.copy(alpha = .14f)
     }
     val content = when {
-        lit -> Ink
         primary -> palette.onSecondary
+        lit -> Ink
         else -> Color.White
     }
     Row(
@@ -72,7 +72,9 @@ fun NawflixButton(
             .height(46.dp)
             .liquidTouch(source)
             .then(
-                if (Glass.on && !lit && !primary) {
+                if (Glass.on && primary) {
+                    Modifier.candyGlass(ButtonRadius, palette.secondary, lit)
+                } else if (Glass.on && !lit) {
                     Modifier.liquidGlass(ButtonRadius, LocalGlassBackdrop.current, PaleGlass, shadow = .2f)
                 } else {
                     Modifier
@@ -81,7 +83,7 @@ fun NawflixButton(
             .clip(ButtonShape)
             .hoverable(source)
             .background(background)
-            .then(if (lit) Modifier.border(3.dp, palette.secondary.copy(alpha = .5f), ButtonShape) else Modifier)
+            .then(if (lit) Modifier.border(if (primary) 2.dp else 3.dp, if (primary) Color.White else palette.secondary.copy(alpha = .5f), ButtonShape) else Modifier)
             .clickable(source, indication = null, enabled = enabled, role = Role.Button) {
                 Nawflix.platform.play(cue)
                 onClick()

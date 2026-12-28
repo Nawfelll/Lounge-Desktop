@@ -1,5 +1,6 @@
 package com.nuvio.app.core.ui
 
+import com.nuvio.app.nawflix.candyGlass
 import com.nuvio.app.nawflix.filmGround
 import com.nuvio.app.nawflix.FilmTint
 import com.nuvio.app.nawflix.Glass
@@ -335,14 +336,15 @@ fun NuvioPrimaryButton(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .height(NuvioTokens.Space.s48 + NuvioTokens.Space.s4),
+            .height(NuvioTokens.Space.s48 + NuvioTokens.Space.s4)
+            .then(if (enabled) Modifier.candyGlass(NuvioTokens.Radius.button, tokens.colors.accent) else Modifier),
         enabled = enabled,
         shape = tokens.shapes.button,
         colors = ButtonDefaults.buttonColors(
-            containerColor = tokens.colors.accent,
+            containerColor = Color.Transparent,
             contentColor = tokens.colors.onAccent,
-            disabledContainerColor = tokens.colors.accent.copy(alpha = tokens.opacity.disabled),
-            disabledContentColor = tokens.colors.onAccent.copy(alpha = tokens.opacity.disabled),
+            disabledContainerColor = tokens.colors.textPrimary.copy(alpha = tokens.opacity.hover),
+            disabledContentColor = tokens.colors.textDisabled,
         ),
     ) {
         AnimatedContent(

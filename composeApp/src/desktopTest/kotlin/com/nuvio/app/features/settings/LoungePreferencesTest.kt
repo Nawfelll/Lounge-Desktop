@@ -18,7 +18,7 @@ class LoungePreferencesTest {
 
     @Test fun loungeIsVisibleBesideAccount() {
         assertEquals(SettingsCategory.Lounge, settingsCategoryForName("Lounge"))
-        assertEquals(listOf(SettingsCategory.You, SettingsCategory.Lounge), menuCategories.take(2))
+        assertEquals(listOf(SettingsCategory.You, SettingsCategory.Sources, SettingsCategory.Lounge), menuCategories.take(3))
         assertEquals(1, menuCategories.count { it == SettingsCategory.Lounge })
         assertTrue(AppLanguage.entries.filterNot { it == AppLanguage.DEVICE }.all { it.nativeLabel.isNotBlank() })
     }

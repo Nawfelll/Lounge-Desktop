@@ -60,7 +60,7 @@ object SeasonDownload {
             var preferred: String? = null
             for (video in episodes) {
                 val number = video.episode ?: continue
-                _status.value = "Saison $season : épisode $number (${done + failed + 1} sur ${episodes.size})…"
+                _status.value = "${meta.name}, saison $season : épisode $number (${done + failed + 1} sur ${episodes.size})…"
                 if (DownloadsRepository.findPlayableDownload(meta.id, season, number, video.id) != null) {
                     done++
                     continue
@@ -103,7 +103,7 @@ object SeasonDownload {
                 if (ended.items.firstOrNull { it.videoId == video.id }?.status == DownloadStatus.Completed) done++
                 else failed++
             }
-            _status.value = "Saison $season : $done épisodes téléchargés, $failed en échec."
+            _status.value = "${meta.name}, saison $season : $done épisodes téléchargés, $failed en échec."
             Nawflix.platform.notify("Saison $season terminée", "${meta.name} : $done épisodes prêts.", folder)
         }
     }

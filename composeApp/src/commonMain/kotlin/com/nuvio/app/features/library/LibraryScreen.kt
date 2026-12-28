@@ -87,6 +87,7 @@ import com.nuvio.app.core.ui.nuvioConsumePointerEvents
 import com.nuvio.app.core.ui.posterGridColumnCountForViewport
 import com.nuvio.app.features.home.components.posterGridColumnCountForWidth
 import com.nuvio.app.isDesktop
+import com.nuvio.app.core.format.formatReleaseDateForDisplay
 import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
 import com.nuvio.app.core.ui.shimmer
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
@@ -452,16 +453,16 @@ fun LibraryScreen(
                         }
                         Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
                             Text(if(cinema.size==1)"1 titre" else "${cinema.size} titres",color=Color.White)
-                            LibraryChip("Importer Letterboxd",false,onClick={LetterboxdImport.start()})
+                            if(sourceMode==LibraryViewMode.Letterboxd||cinema.isEmpty())LibraryChip("Importer Letterboxd",false,onClick={LetterboxdImport.start()})
                         }
                         val feedback by LetterboxdImport.status.collectAsStateWithLifecycle()
-                        Text(feedback?:"ZIP ou CSV · Les données cinéma sont synchronisées avec ton profil Lounge lié, y compris les critiques.",color=MaterialTheme.colorScheme.onSurfaceVariant)
+                        if(feedback!=null||sourceMode==LibraryViewMode.Letterboxd||cinema.isEmpty())Text(feedback?:"ZIP ou CSV · Les données cinéma sont synchronisées avec ton profil Lounge lié, y compris les critiques.",color=MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                items(cinema.chunked(5)){row->
+                items(cinema.chunked(gridColumns)){row->
                     Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=10.dp),horizontalArrangement=Arrangement.spacedBy(16.dp)){
                         for(film in row)Column(Modifier.weight(1f)){FilmEntry(film,onPreviewClick,onPosterClick)}
-                        repeat(5-row.size){Spacer(Modifier.weight(1f))}
+                        repeat(gridColumns-row.size){Spacer(Modifier.weight(1f))}
                     }
                 }
             } else if (sourceMode == LibraryViewMode.Cloud) {
@@ -533,6 +534,7 @@ fun LibraryScreen(
                             } else {
                                 HomeEmptyStateCard(
                                     modifier = Modifier.padding(horizontal = 16.dp),
+                                    pose = com.nuvio.app.nawflix.MokaPose.OOPS,
                                     title = when (uiState.sourceMode) {
                                         LibrarySourceMode.LOCAL -> stringResource(Res.string.library_load_failed)
                                         LibrarySourceMode.TRAKT -> stringResource(Res.string.library_trakt_load_failed)
@@ -551,6 +553,7 @@ fun LibraryScreen(
                         item {
                             HomeEmptyStateCard(
                                 modifier = Modifier.padding(horizontal = 16.dp),
+                                pose = com.nuvio.app.nawflix.MokaPose.POPCORN,
                                 title = when (uiState.sourceMode) {
                                     LibrarySourceMode.LOCAL -> stringResource(Res.string.library_empty_title)
                                     LibrarySourceMode.TRAKT -> stringResource(Res.string.library_trakt_empty_title)
@@ -724,6 +727,7 @@ private fun LazyListScope.cloudLibraryContent(
                     item(key = "cloud-error-${providerState.providerId}") {
                         HomeEmptyStateCard(
                             modifier = Modifier.padding(horizontal = 16.dp),
+                            pose = com.nuvio.app.nawflix.MokaPose.OOPS,
                             title = stringResource(Res.string.cloud_library_load_failed, providerState.providerName),
                             message = providerState.errorMessage.orEmpty(),
                             actionLabel = stringResource(Res.string.action_retry),
@@ -833,7 +837,7 @@ private fun LibrarySourceSwitch(
             onClick = { onModeSelected(LibraryViewMode.Saved) },
         )
         LibraryChip("Déjà vus",selectedMode==LibraryViewMode.Seen,onClick={onModeSelected(LibraryViewMode.Seen)})
-        LibraryChip("À voir",selectedMode==LibraryViewMode.Watchlist,onClick={onModeSelected(LibraryViewMode.Watchlist)})
+        LibraryChip("À voir sur Letterboxd",selectedMode==LibraryViewMode.Watchlist,onClick={onModeSelected(LibraryViewMode.Watchlist)})
         LibraryChip("Letterboxd",selectedMode==LibraryViewMode.Letterboxd,onClick={onModeSelected(LibraryViewMode.Letterboxd)})
         LibraryChip(
             label = stringResource(Res.string.library_source_cloud),
@@ -1492,7 +1496,7 @@ private fun filmShelf(mode:LibraryViewMode,filter:String,data:FilmRows,seen:List
     return rows.map{row->
         val film=row.film()
         val stars=row.getOrNull(3)?.ifBlank{null}?:ratings[film]?.getOrNull(3)
-        val details=listOfNotNull(row.getOrNull(2),stars?.let{"★ $it"},if(film in likes)"♥" else null,
+        val details=listOfNotNull(row.getOrNull(2)?.let(::formatReleaseDateForDisplay),stars?.let{"★ "+it.replace('.',',')},if(film in likes)"♥" else null,
             if(row.getOrNull(4)=="Yes")"Revu" else null,row.getOrNull(5)).filter{it.isNotBlank()}.joinToString(" · ")
         val fiche=fiches[film]?.let{MetaPreview(it[2],it[3],it[4],poster=it[6].ifBlank{null},releaseInfo=it[5].ifBlank{null})}
         FilmTile(film,fiche?:local[film],film in watched,details,row.getOrNull(6).orEmpty(),fiche!=null)
@@ -1529,7 +1533,8 @@ private fun FilmEntry(tile:FilmTile,open:((MetaPreview)->Unit)?,fallback:((Libra
         contentAlignment=androidx.compose.ui.Alignment.Center){
         Text(if(missing)"Fiche introuvable" else "Recherche…",color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    Text(if(tile.pinned&&poster!=null)poster.name+" "+poster.releaseInfo.orEmpty().take(4) else film.name+" "+film.year,
+    // The card already carries its own title.
+    if(poster==null||rememberPosterCardStyleUiState().hideLabelsEnabled)Text(if(tile.pinned&&poster!=null)poster.name+" "+poster.releaseInfo.orEmpty().take(4) else film.name+" "+film.year,
         color=Color.White,maxLines=2,overflow=TextOverflow.Ellipsis,modifier=Modifier.secondaryClick{editing=true})
     if(tile.caption.isNotBlank())Text(tile.caption,color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.bodySmall)
     if(tile.text.isNotBlank())Text(if(expanded)tile.text else "Lire le texte",modifier=Modifier.clickable{expanded=!expanded},

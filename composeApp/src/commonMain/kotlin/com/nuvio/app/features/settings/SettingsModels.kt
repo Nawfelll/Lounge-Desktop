@@ -81,6 +81,8 @@ internal enum class SettingsCategory(
     Services(Res.string.settings_group_services, Icons.Default.Link),
     System(Res.string.settings_group_system, Icons.Rounded.Settings),
     Letterboxd(Res.string.settings_group_letterboxd, Icons.Default.Movie),
+    /** PC only: what brings the films. */
+    Sources(Res.string.settings_group_sources, Icons.Default.Extension),
 }
 
 internal enum class SettingsPage(
@@ -289,11 +291,15 @@ internal val everydayPlaybackPages = listOf(
     SettingsPage.PlaybackSkipSegments,
 )
 
+/** Extensions, disks and media servers: without one of them nothing plays, so the PC shows them up front. */
+internal val sourcePages = listOf(SettingsPage.Addons, SettingsPage.Disks, SettingsPage.MediaServers)
+
 /** Where a page sits in the menu. On the PC, everything technical is gathered under "Avancé". */
 internal val SettingsPage.menuCategory: SettingsCategory
     get() = when {
         !isDesktop || this == SettingsPage.Root || this == SettingsPage.Appearance || this in everydayPlaybackPages -> category
         category == SettingsCategory.You -> category
+        this in sourcePages || this == SettingsPage.MediaServer -> SettingsCategory.Sources
         else -> SettingsCategory.System
     }
 
@@ -308,6 +314,7 @@ internal val menuCategories: List<SettingsCategory>
     get() = if (isDesktop) {
         listOf(
             SettingsCategory.You,
+            SettingsCategory.Sources,
             SettingsCategory.Lounge,
             SettingsCategory.Server,
             SettingsCategory.Look,
@@ -316,12 +323,13 @@ internal val menuCategories: List<SettingsCategory>
             SettingsCategory.System,
         )
     } else {
-        SettingsCategory.entries.filterNot { it == SettingsCategory.Lounge || it == SettingsCategory.Server }
+        SettingsCategory.entries.filterNot { it == SettingsCategory.Lounge || it == SettingsCategory.Server || it == SettingsCategory.Sources }
     }
 
 /** The page "back" leads to: the everyday player pages open straight from the front page on the PC. */
 internal fun SettingsPage.menuParent(): SettingsPage? =
-    if (isDesktop && this in everydayPlaybackPages) SettingsPage.Root else previousPage()
+    if (isDesktop && this == SettingsPage.Appearance) null // opens straight from the menu
+    else if (isDesktop && (this in everydayPlaybackPages || this in sourcePages)) SettingsPage.Root else previousPage()
 
 internal fun settingsCategoryForName(name: String): SettingsCategory = when (name) {
     "Account" -> SettingsCategory.You

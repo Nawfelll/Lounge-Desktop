@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -121,7 +122,9 @@ fun AppUpdaterHost(
                     onDownload = controller::downloadUpdate,
                     onInstall = controller::installDownloadedUpdate,
                     onShowReleaseNotes = { showReleaseNotes = true },
-                    onDismiss = controller::dismissDialog,
+                    onRestart = controller::restartNow,
+                    onLater = controller::postponeRestart,
+                    onDismiss = if (state.restartIn != null) controller::postponeRestart else controller::dismissDialog,
                 )
             }
         }
@@ -164,6 +167,8 @@ private fun AppUpdateBanner(
     onDownload: () -> Unit,
     onInstall: () -> Unit,
     onShowReleaseNotes: () -> Unit,
+    onRestart: () -> Unit,
+    onLater: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
@@ -186,7 +191,9 @@ private fun AppUpdateBanner(
     val windows = AppUpdaterPlatform.assetSelector.windowsSetup && !state.isDebugTest
     val subtitle = when {
         windows && state.errorMessage != null -> state.errorMessage
-        windows && state.downloadedUpdatePath != null -> "Lounge va redémarrer tout seul, après ton film si tu en regardes un."
+        windows && state.restartIn == 0 -> "Sauvegarde de ton profil, puis redémarrage…"
+        windows && state.restartIn != null -> "Lounge redémarre dans ${state.restartIn} s pour se mettre à jour."
+        windows && state.downloadedUpdatePath != null -> "Prête. Lounge attend la fin de ce qui est en cours, film ou téléchargement."
         windows -> "Téléchargement " + ((state.downloadProgress ?: 0f) * 100).toInt().coerceIn(0, 100) + " %. L’installation suivra toute seule."
         state.errorMessage != null -> state.errorMessage
         state.isDownloading && state.downloadProgress != null -> stringResource(
@@ -275,6 +282,15 @@ private fun AppUpdateBanner(
                     contentDescription = stringResource(Res.string.updates_release_notes),
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
+            }
+
+            if (windows && (state.restartIn ?: 0) > 0) {
+                TextButton(onClick = onLater) { Text(stringResource(Res.string.action_later)) }
+                Button(
+                    onClick = onRestart,
+                    modifier = Modifier.heightIn(min = 40.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                ) { Text("Redémarrer") }
             }
 
             if (!state.isDownloading && !debugTestComplete && (!windows || state.errorMessage != null)) {

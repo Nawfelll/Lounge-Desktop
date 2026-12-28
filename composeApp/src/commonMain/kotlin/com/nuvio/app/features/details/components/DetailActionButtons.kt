@@ -5,6 +5,7 @@ import com.nuvio.app.nawflix.ButtonName
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.composed
 import com.nuvio.app.nawflix.Glass
+import com.nuvio.app.nawflix.candyGlass
 import com.nuvio.app.nawflix.LocalGlassBackdrop
 import com.nuvio.app.nawflix.PaleGlass
 import com.nuvio.app.nawflix.liquidGlass
@@ -35,6 +36,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CheckCircleOutline
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Icon
@@ -60,7 +63,11 @@ import com.nuvio.app.core.ui.AppIconResource
 import com.nuvio.app.core.ui.appIconPainter
 import com.nuvio.app.core.ui.secondaryClick
 import nuvio.composeapp.generated.resources.Res
+import com.nuvio.app.isDesktop
+import com.nuvio.app.nawflix.ExtensionsPage
 import nuvio.composeapp.generated.resources.action_play
+import nuvio.composeapp.generated.resources.details_choose_version
+import nuvio.composeapp.generated.resources.extensions_manage
 import nuvio.composeapp.generated.resources.details_actions_menu_label
 import nuvio.composeapp.generated.resources.hero_add_to_library
 import nuvio.composeapp.generated.resources.hero_mark_unwatched
@@ -122,18 +129,19 @@ fun DetailActionButtons(
             Surface(
                 modifier = Modifier
                     .weight(1f)
-                    .height(buttonHeight),
+                    .height(buttonHeight)
+                    .candyGlass(buttonHeight / 2, MaterialTheme.colorScheme.primary),
                 shape = playShape,
-                color = if (playEnabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = if (playEnabled) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .combinedClickable(
-                            enabled = playEnabled,
+                            // Nothing can play this title: the same button leads to what is missing.
                             onClick = {
-                                onPlayClick()
+                                if (playEnabled) onPlayClick() else ExtensionsPage.open()
                             },
                             onLongClick = onPlayLongClick,
                             role = Role.Button,
@@ -143,14 +151,15 @@ fun DetailActionButtons(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        painter = playPainter,
-                        contentDescription = null,
-                        modifier = Modifier.size(if (isTablet) 20.dp else 18.dp),
-                    )
+                    val iconModifier = Modifier.size(if (isTablet) 20.dp else 18.dp)
+                    if (playEnabled) {
+                        Icon(painter = playPainter, contentDescription = null, modifier = iconModifier)
+                    } else {
+                        Icon(imageVector = Icons.Default.Extension, contentDescription = null, modifier = iconModifier)
+                    }
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = playLabel,
+                        text = if (playEnabled) playLabel else stringResource(Res.string.extensions_manage),
                         style = if (isTablet) {
                             MaterialTheme.typography.titleMedium
                         } else {
@@ -160,6 +169,18 @@ fun DetailActionButtons(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+            }
+
+            if (isDesktop && playEnabled && onPlayLongClick != null) {
+                Spacer(modifier = Modifier.width(12.dp))
+                DetailIconAction(
+                    label = stringResource(Res.string.details_choose_version),
+                    icon = Icons.Default.Layers,
+                    active = false,
+                    progress = 1f,
+                    size = iconButtonSize,
+                    onClick = onPlayLongClick,
+                )
             }
 
             if (pinnedAction != null) {

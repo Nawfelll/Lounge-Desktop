@@ -1316,6 +1316,8 @@ compose.desktop {
                 "java.net.http",
                 "jdk.accessibility",
                 "jdk.httpserver",
+                // Month and day names in French. Without it the installed app falls back to English dates.
+                "jdk.localedata",
                 "jdk.crypto.ec",
                 "jdk.unsupported",
             )

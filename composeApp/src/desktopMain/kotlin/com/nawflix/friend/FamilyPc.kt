@@ -37,10 +37,17 @@ internal fun LoungeWelcome(repo:PartyRepository,skip:()->Unit,legacy:()->Unit,en
             }
             when(page){
                 "intro"->{
-                    VerificationHeader("intro","Ton cinéma chez toi.","Retrouve ta bibliothèque, tes lectures et tes réglages avec le compte Google de ton profil.",true)
-                    Label("Ouvre « Migrer de Nuvio vers Lounge », connecte-toi puis va dans Lounge pour transférer ton profil.",15,pale)
+                    VerificationHeader("intro","Ton cinéma chez toi.","Retrouve tes films, tes reprises et tes amis.",true){
+                        Spacer(Modifier.height(10.dp))
+                        FlowRow(horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+                            Button("Continuer avec Google",accent=true){key=deviceKey();page="google"}
+                            Button("Continuer sans compte",click=skip)
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Label("Sans compte, tout reste sur ce PC, sans espace Lounge. Tu pourras passer à Google plus tard.",14,pale)
+                    }
+                    Spacer(Modifier.height(18.dp))
                     SharingNotice()
-                    Button("Continuer avec Google",accent=true){key=deviceKey();page="google"}
                 }
                 "google"->GoogleLogin(session,{page="load"},{page="intro"})
                 "error"->{
@@ -57,10 +64,22 @@ internal fun LoungeWelcome(repo:PartyRepository,skip:()->Unit,legacy:()->Unit,en
 internal fun PcHousehold(authPage:Boolean,guest:Boolean,entered:()->Unit):Boolean{
     var handled by remember { mutableStateOf(false) }
     var showing by remember { mutableStateOf(false) }
-    if(!authPage && !showing){handled=false;return false}
+    if(!authPage && !showing){handled=false;com.nuvio.app.nawflix.backToWelcome.value=null;return false}
     if(handled)return false
     LaunchedEffect(Unit){showing=true}
     fun finish(){handled=true;showing=false}
-    LoungeWelcome(PartyRepository,skip={},legacy=::finish,enter={finish();entered()})
+    LoungeWelcome(PartyRepository,skip={
+        com.nuvio.app.nawflix.moveToGoogle.value=false
+        finish()
+        com.nuvio.app.core.auth.AuthRepository.signInAnonymously()
+    },legacy={
+        com.nuvio.app.nawflix.moveToGoogle.value=true
+        com.nuvio.app.nawflix.backToWelcome.value={
+            com.nuvio.app.nawflix.moveToGoogle.value=false
+            com.nuvio.app.nawflix.backToWelcome.value=null
+            handled=false
+        }
+        finish()
+    },enter={finish();entered()})
     return true
 }

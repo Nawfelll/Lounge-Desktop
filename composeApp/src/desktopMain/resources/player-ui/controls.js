@@ -35,6 +35,9 @@ const playbackError = document.getElementById("playbackError");
 const playbackErrorTitle = document.getElementById("playbackErrorTitle");
 const playbackErrorMessage = document.getElementById("playbackErrorMessage");
 const playbackErrorAction = document.getElementById("playbackErrorAction");
+const playbackErrorSources = document.getElementById("playbackErrorSources");
+const playbackErrorRetry = document.getElementById("playbackErrorRetry");
+const playbackErrorDetail = document.getElementById("playbackErrorDetail");
 const playbackErrorActionLabel = document.getElementById("playbackErrorActionLabel");
 const pauseMetadataOverlay = document.getElementById("pauseMetadataOverlay");
 const pauseWatchingLabel = document.getElementById("pauseWatchingLabel");
@@ -132,6 +135,10 @@ const subtitleDelayMinus = document.getElementById("subtitleDelayMinus");
 const subtitleDelayValue = document.getElementById("subtitleDelayValue");
 const subtitleDelayPlus = document.getElementById("subtitleDelayPlus");
 const subtitleDelayReset = document.getElementById("subtitleDelayReset");
+const audioDelay = document.getElementById("audioDelay");
+const audioDelayLabel = document.getElementById("audioDelayLabel");
+const audioDelayValue = document.getElementById("audioDelayValue");
+const audioDelayReset = document.getElementById("audioDelayReset");
 const autoSyncLabel = document.getElementById("autoSyncLabel");
 const autoSyncReload = document.getElementById("autoSyncReload");
 const autoSyncCapture = document.getElementById("autoSyncCapture");
@@ -303,6 +310,7 @@ let state = {
   noneLabel: "None",
   fetchSubtitlesLabel: "Tap to fetch subtitles",
   subtitleDelayLabel: "Subtitle Delay",
+  audioDelayLabel: "Audio Delay",
   resetLabel: "Reset",
   autoSyncLabel: "Auto Sync",
   reloadSmallLabel: "Reload",
@@ -402,6 +410,7 @@ let state = {
   selectedAddonSubtitleId: "",
   useCustomSubtitles: false,
   subtitleDelayMs: 0,
+  audioDelayMs: 0,
   hasSelectedAddonSubtitle: false,
   subtitleAutoSyncCapturedPositionMs: -1,
   subtitleAutoSyncCues: [],
@@ -1205,10 +1214,18 @@ const renderSpeedOptionList = () => {
   });
 };
 
+const renderAudioDelay = () => {
+  audioDelayLabel.textContent = state.audioDelayLabel || "Audio Delay";
+  audioDelayValue.textContent = formatDelay(state.audioDelayMs);
+  audioDelayReset.textContent = state.resetLabel || "Reset";
+};
+
 const renderAudioTrackList = () => {
   audioPanelTitle.textContent = state.audioTracksPanelTitle || "Audio Tracks";
   audioTrackList.textContent = "";
   const tracks = normalizeTracks(state.audioTracks);
+  renderAudioDelay();
+  audioDelay.hidden = tracks.length === 0;
   if (tracks.length === 0) {
     appendEmptyTrackState(audioTrackList, state.noAudioTracksLabel || "No audio tracks available");
     return;
@@ -2560,6 +2577,12 @@ const renderPlaybackError = () => {
   playbackErrorMessage.textContent = messageText;
   playbackErrorActionLabel.textContent = actionText || "Go back";
   playbackErrorAction.setAttribute("aria-label", actionText || "Go back");
+  playbackErrorSources.textContent = state.playbackErrorSourcesLabel || "";
+  playbackErrorSources.hidden = !state.playbackErrorSourcesLabel;
+  playbackErrorRetry.textContent = state.playbackErrorRetryLabel || "";
+  playbackErrorRetry.hidden = !state.playbackErrorRetryLabel;
+  playbackErrorAction.classList.toggle("quiet", !playbackErrorSources.hidden);
+  playbackErrorDetail.textContent = state.playbackErrorDetail || "";
 
   return showError;
 };
@@ -2946,10 +2969,13 @@ const requestPlaybackState = (eventType, revealControls) => {
 const isInteractiveControlTarget = target => Boolean(
   target && target.closest && target.closest("button, input, textarea, select, a, [contenteditable='true']"),
 );
+// The letter printed on the key, so that A is A on a French keyboard too.
+const letterCode = event => /^[a-z]$/i.test(event.key) ? `Key${event.key.toUpperCase()}` : event.code;
+
 const shortcutCommandForEvent = event => {
   if (event.metaKey || event.ctrlKey || event.altKey) return "";
   const isShift = Boolean(event.shiftKey);
-  switch (event.code) {
+  switch (letterCode(event)) {
     case "KeyK":
       return "keyboardToggle";
     case "ArrowLeft":
@@ -3031,7 +3057,7 @@ const performActionCommand = command => {
 
 const actionShortcutCommandForEvent = event => {
   if (event.metaKey || event.ctrlKey || event.altKey) return "";
-  switch (event.code) {
+  switch (letterCode(event)) {
     case "KeyS":
       return "subtitles";
     case "KeyT":
@@ -3339,6 +3365,16 @@ subtitleDelayMinus.addEventListener("click", event => {
 subtitleDelayPlus.addEventListener("click", event => {
   event.stopPropagation();
   send("subtitleDelayDelta", 100);
+});
+[["audioDelayMinus", -50], ["audioDelayPlus", 50]].forEach(([id, step]) => {
+  document.getElementById(id).addEventListener("click", event => {
+    event.stopPropagation();
+    send("audioDelayDelta", step);
+  });
+});
+audioDelayReset.addEventListener("click", event => {
+  event.stopPropagation();
+  send("audioDelayReset", 0);
 });
 subtitleDelayReset.addEventListener("click", event => {
   event.stopPropagation();
@@ -4139,7 +4175,20 @@ document.addEventListener("keyup", event => {
   }
 });
 
+const shortcutHelp = document.getElementById("shortcutHelp");
+document.addEventListener("pointerdown", () => { shortcutHelp.hidden = true; });
+
 document.addEventListener("keydown", event => {
+  if (!shortcutHelp.hidden && event.key !== "Shift") {
+    event.preventDefault();
+    shortcutHelp.hidden = true;
+    return;
+  }
+  if (event.key === "?" && !activeModal && !isTextEntryTarget(event.target) && !playbackErrorText()) {
+    event.preventDefault();
+    shortcutHelp.hidden = false;
+    return;
+  }
   if (event.key === "Escape" && isPartyConfirmOpen()) {
     event.preventDefault();
     closePartyConfirm();
@@ -4165,8 +4214,8 @@ document.addEventListener("keydown", event => {
     return;
   }
   if (playbackErrorText()) return;
-  const isMacFullscreenShortcut = event.code === "KeyF" && event.metaKey && event.ctrlKey && !event.altKey;
-  const isPlainKeyF = event.code === "KeyF" && !event.metaKey && !event.ctrlKey && !event.altKey;
+  const isMacFullscreenShortcut = letterCode(event) === "KeyF" && event.metaKey && event.ctrlKey && !event.altKey;
+  const isPlainKeyF = letterCode(event) === "KeyF" && !event.metaKey && !event.ctrlKey && !event.altKey;
   if (event.code === "F11" || isMacFullscreenShortcut || (isPlainKeyF && !isTextEntryTarget(event.target))) {
     clearSpaceHoldTimerAndStopSpeedBoost();
     event.preventDefault();
@@ -4292,19 +4341,19 @@ document.addEventListener("keydown", event => {
     return;
   }
 
-  if (event.code === "KeyA") {
+  if (letterCode(event) === "KeyA") {
     event.preventDefault();
     if (activeModal === "audio") closePlayerModal(true);
     else openPlayerModal("audio");
     return;
   }
-  if (event.code === "KeyS") {
+  if (letterCode(event) === "KeyS") {
     event.preventDefault();
     if (activeModal === "subtitles") closePlayerModal(true);
     else openPlayerModal("subtitles");
     return;
   }
-  if (event.code === "KeyE") {
+  if (letterCode(event) === "KeyE") {
     event.preventDefault();
     if (activeModal === "episodes") {
       closePlayerModal(true);
@@ -4315,7 +4364,7 @@ document.addEventListener("keydown", event => {
     }
     return;
   }
-  if (event.code === "KeyQ") {
+  if (letterCode(event) === "KeyQ") {
     event.preventDefault();
     if (activeModal === "sources") {
       closePlayerModal(true);
@@ -4339,12 +4388,12 @@ document.addEventListener("keydown", event => {
       return;
     }
   }
-  if (event.shiftKey && event.code === "KeyN") {
+  if (event.shiftKey && letterCode(event) === "KeyN") {
     event.preventDefault();
     send("playNextEpisode", 0);
     return;
   }
-  if (event.code === "KeyB") {
+  if (letterCode(event) === "KeyB") {
     event.preventDefault();
     if (state.audioTracks && state.audioTracks.length > 0) {
       const currentIndex = state.audioTracks.findIndex(t => t.selected);
@@ -4353,7 +4402,7 @@ document.addEventListener("keydown", event => {
     }
     return;
   }
-  if (event.code === "KeyV") {
+  if (letterCode(event) === "KeyV") {
     event.preventDefault();
     const isOff = !normalizeTracks(state.subtitleTracks).some(t => t.selected);
     if (subtitlesHidden && !isOff) {
@@ -4377,17 +4426,17 @@ document.addEventListener("keydown", event => {
     }
     return;
   }
-  if (event.code === "KeyG") {
+  if (letterCode(event) === "KeyG") {
     event.preventDefault();
     send("subtitleDelayDelta", -100);
     return;
   }
-  if (event.code === "KeyH") {
+  if (letterCode(event) === "KeyH") {
     event.preventDefault();
     send("subtitleDelayDelta", 100);
     return;
   }
-  if (event.code === "KeyM") {
+  if (letterCode(event) === "KeyM") {
     event.preventDefault();
     if (state.volumeLevel > 0) {
       preMuteVolumeLevel = state.volumeLevel;
@@ -4400,7 +4449,7 @@ document.addEventListener("keydown", event => {
     showPlayerToast(volumeToastLabel(0), { icon: state.volumeLevel > 0 ? "icon-volume" : "icon-volume-muted" });
     return;
   }
-  if (event.code === "KeyO") {
+  if (letterCode(event) === "KeyO") {
     event.preventDefault();
     const style = state.subtitleStyle || {};
     const currentOpacity = Math.round((parseArgb(style.textColor).alpha / 255) * 100);
@@ -4412,12 +4461,12 @@ document.addEventListener("keydown", event => {
     }
     return;
   }
-  if (event.code === "KeyP") {
+  if (letterCode(event) === "KeyP") {
     event.preventDefault();
     send("pictureInPicture", 0);
     return;
   }
-  if (event.code === "KeyI") {
+  if (letterCode(event) === "KeyI") {
     event.preventDefault();
     const style = state.subtitleStyle || {};
     const currentOpacity = Math.round((parseArgb(style.textColor).alpha / 255) * 100);

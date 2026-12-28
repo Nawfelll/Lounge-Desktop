@@ -66,6 +66,27 @@ class LetterboxdAndSagaTest {
     }
 
     @Test
+    fun theSeriesFindTheirPlaceAmongTheFilms() {
+        val starWars = Sagas.of("tt8111088")!!
+        assertEquals("Star Wars", starWars.name)
+        val (released, told) = SagaSeries.orders(starWars).map { order -> order.films.map { it.id } }
+        // The Mandalorian: before Episode IX by release, right after Episode VI in the story.
+        assertEquals(released.indexOf("tt2527338") - 1, released.indexOf("tt8111088"))
+        assertEquals(told.indexOf("tt0086190") + 1, told.indexOf("tt8111088"))
+        assertEquals("tt12262202", told.first())
+        assertEquals("9 films  ·  14 séries", SagaSeries.orders(starWars)[0].contents())
+        assertEquals(9, starWars.orders[0].films.size)
+        assertEquals(23, SagaSeries.count(Sagas.of("tt9140554")!!))
+        Sagas.all.forEach { saga ->
+            SagaSeries.orders(saga).zip(saga.orders).forEach { (mixed, films) ->
+                assertEquals(films.films, mixed.films.filter { !it.isSeries }, saga.name)
+                assertEquals(films.films.size + SagaSeries.count(saga), mixed.films.map { it.id }.toSet().size, saga.name)
+            }
+        }
+        assertEquals(32, Sagas.all.count { SagaSeries.count(it) > 0 })
+    }
+
+    @Test
     fun noFilmIsTwiceInTheSagas() {
         val ids = Sagas.all.flatMap { it.orders.first().films }.map { it.id }
         assertEquals(ids.size, ids.toSet().size)

@@ -1285,6 +1285,13 @@ public:
         mpvApi().setProperty(mpv, "sub-delay", MPV_FORMAT_DOUBLE, &delaySeconds);
     }
 
+    void setAudioDelayMs(int delayMs) {
+        std::lock_guard<std::mutex> lock(mpvMutex);
+        if (!mpv) return;
+        double delaySeconds = std::max(-60000, std::min(60000, delayMs)) / 1000.0;
+        mpvApi().setProperty(mpv, "audio-delay", MPV_FORMAT_DOUBLE, &delaySeconds);
+    }
+
     void applySubtitleAppearance(
         const std::string &font,
         const std::string &fontsDir,
@@ -3009,6 +3016,12 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_nuvio_app_features_player_desktop_NativePlayerBridge_setSubtitleDelayMs(JNIEnv *, jobject, jlong handle, jint delayMs) {
     auto player = playerFromHandle(handle);
     if (player) player->setSubtitleDelayMs(delayMs);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_nuvio_app_features_player_desktop_NativePlayerBridge_setAudioDelayMs(JNIEnv *, jobject, jlong handle, jint delayMs) {
+    auto player = playerFromHandle(handle);
+    if (player) player->setAudioDelayMs(delayMs);
 }
 
 extern "C" JNIEXPORT void JNICALL

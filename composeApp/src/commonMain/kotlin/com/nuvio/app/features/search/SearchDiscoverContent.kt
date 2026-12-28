@@ -57,7 +57,8 @@ internal fun LazyListScope.discoverContent(
             onGenreSelected = onGenreSelected,
         )
     }
-    state.selectedCatalog?.let { selectedCatalog ->
+    // Naming the extension only helps when several of them have catalogues.
+    state.selectedCatalog?.takeIf { state.catalogOptions.distinctBy { it.addonName }.size > 1 }?.let { selectedCatalog ->
         item {
             Text(
                 text = stringResource(
@@ -126,7 +127,8 @@ private fun DiscoverSectionHeader(modifier: Modifier = Modifier) {
     Text(
         text = stringResource(Res.string.compose_search_discover_title),
         modifier = modifier,
-        style = MaterialTheme.typography.displaySmall,
+        style = MaterialTheme.typography.headlineMedium,
+        fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onBackground,
     )
 }
@@ -239,6 +241,7 @@ private fun DiscoverEmptyStateCard(
 
     HomeEmptyStateCard(
         modifier = modifier,
+        pose = if (reason == DiscoverEmptyStateReason.RequestFailed) com.nuvio.app.nawflix.MokaPose.OOPS else com.nuvio.app.nawflix.MokaPose.BUSY,
         title = title,
         message = message,
         actionLabel = if (reason == DiscoverEmptyStateReason.RequestFailed) {

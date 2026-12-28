@@ -1,5 +1,7 @@
 package com.nawflix.friend
 
+import com.nuvio.app.core.ui.LoungeColors
+import com.nuvio.app.nawflix.candyGlass
 import com.nuvio.app.features.party.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -29,8 +31,8 @@ import androidx.compose.ui.semantics.*
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 
-internal val pink = Color(0xFFFFCEDF)
-private val ink = Color(0xFF17131A)
+internal val pink = LoungeColors.pink
+private val ink = LoungeColors.ink
 internal val muted = Color(0xFFB7B3BF)
 private val pill = RoundedCornerShape(14.dp)
 internal val field = RoundedCornerShape(14.dp)
@@ -48,13 +50,14 @@ internal fun Button(text:String,modifier:Modifier=Modifier,accent:Boolean=false,
     val hover by source.collectIsHoveredAsState()
     val pressed by source.collectIsPressedAsState()
     val fill by androidx.compose.animation.animateColorAsState(when{
-        pressed->if(accent)pink.copy(.78f) else Color.White.copy(.24f)
-        hover||focus->if(accent)Color.White else Color.White.copy(.18f)
-        accent->pink
+        accent->if(pressed)LoungeColors.pressed.copy(.5f) else Color.Transparent
+        pressed->Color.White.copy(.24f)
+        hover||focus->Color.White.copy(.18f)
         else->Color.White.copy(.075f)
     },androidx.compose.animation.core.tween(130))
     val foreground=if(accent) ink else Color.White
-    Row(modifier.onFocusChanged{focus=it.isFocused}.clip(pill).background(fill)
+    Row(modifier.onFocusChanged{focus=it.isFocused}
+        .then(if(accent)Modifier.candyGlass(14.dp,pink,hover||focus) else Modifier).clip(pill).background(fill)
         .border(2.dp,if(focus)if(accent)Color.White else pink else Color.Transparent,pill)
         .clickable(interactionSource=source,indication=null,role=Role.Button,onClick=click)
         .padding(horizontal=if(LocalSmall.current)14.dp else 18.dp,vertical=11.dp),

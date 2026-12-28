@@ -153,7 +153,9 @@ internal expect object PlayerSettingsStorage {
     fun loadNextEpisodeThresholdMinutesBeforeEnd(): Float?
     fun saveNextEpisodeThresholdMinutesBeforeEnd(minutes: Float)
     fun loadPreloadNextEpisodeSources(): Boolean?
+    fun loadStillWatchingEnabled(): Boolean?
     fun savePreloadNextEpisodeSources(enabled: Boolean)
+    fun saveStillWatchingEnabled(enabled: Boolean)
     fun loadUseLibass(): Boolean?
     fun saveUseLibass(enabled: Boolean)
     fun loadLibassRenderType(): String?

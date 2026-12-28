@@ -199,6 +199,25 @@
         <canvas class="center-spinner" aria-hidden="true"></canvas>
       </section>
 
+      <section class="shortcut-help" id="shortcutHelp" aria-label="Raccourcis du clavier" hidden>
+        <h2>Raccourcis du clavier</h2>
+        <dl>
+          <dt>Espace</dt><dd>Lecture ou pause</dd>
+          <dt>← →</dt><dd>Reculer, avancer</dd>
+          <dt>↑ ↓</dt><dd>Volume</dd>
+          <dt>M</dt><dd>Couper le son</dd>
+          <dt>F</dt><dd>Plein écran</dd>
+          <dt>A</dt><dd>Choisir l’audio</dd>
+          <dt>S</dt><dd>Choisir les sous-titres</dd>
+          <dt>V</dt><dd>Masquer les sous-titres</dd>
+          <dt>G &nbsp;H</dt><dd>Décaler les sous-titres</dd>
+          <dt>Q</dt><dd>Choisir une version</dd>
+          <dt>E</dt><dd>Épisodes</dd>
+          <dt>Maj N</dt><dd>Épisode suivant</dd>
+          <dt>P</dt><dd>Fenêtre flottante</dd>
+          <dt>Échap</dt><dd>Quitter</dd>
+        </dl>
+      </section>
       <section class="playback-error" id="playbackError" aria-label="Playback error" aria-hidden="true">
         <div class="playback-error-content">
           <svg class="mokaRepair" viewBox="-9 -4 154 87" aria-hidden="true">
@@ -213,9 +232,14 @@
 <path d="M20 20 C17 20 17 29 20 29 C23 29 23 20 20 20 Z M43 20 C40 20 40 29 43 29 C46 29 46 20 43 20 Z M28 27 C26 25 24 27 25 29 C29 34 35 34 38 29 C39 26 37 25 35 27 C34 29 30 29 28 27 Z" fill="#150e14" stroke="none"/></g></svg>
           <h1 class="playback-error-title" id="playbackErrorTitle">Playback error</h1>
           <p class="playback-error-message" id="playbackErrorMessage"></p>
-          <button class="playback-error-action" id="playbackErrorAction" type="button" data-command="back">
-            <span id="playbackErrorActionLabel">Go back</span>
-          </button>
+          <div class="playback-error-actions">
+            <button class="playback-error-action" id="playbackErrorSources" type="button" data-command="sources" hidden></button>
+            <button class="playback-error-action quiet" id="playbackErrorRetry" type="button" data-command="retryPlayback" hidden></button>
+            <button class="playback-error-action quiet" id="playbackErrorAction" type="button" data-command="back">
+              <span id="playbackErrorActionLabel">Go back</span>
+            </button>
+          </div>
+          <p class="playback-error-detail" id="playbackErrorDetail"></p>
         </div>
       </section>
 
@@ -322,6 +346,17 @@
         <div class="track-panel audio-rail-panel">
           <div class="track-header" id="audioPanelTitle">Audio tracks</div>
           <div class="track-list" id="audioTrackList"></div>
+          <div class="style-section audio-delay" id="audioDelay">
+            <span class="style-label" id="audioDelayLabel">Audio Delay</span>
+            <div class="style-control-row">
+              <div class="stepper">
+                <button class="round-step" id="audioDelayMinus" type="button">-</button>
+                <span class="stepper-value" id="audioDelayValue">+0.000s</span>
+                <button class="round-step" id="audioDelayPlus" type="button">+</button>
+              </div>
+              <button class="panel-button" id="audioDelayReset" type="button">Reset</button>
+            </div>
+          </div>
         </div>
       </section>
       <section class="modal-layer player-rail-modal" id="subtitleModal" aria-label="Subtitles" hidden>

@@ -36,6 +36,10 @@ fun LoungeWordmark(color:Color,modifier:Modifier=Modifier) {
     }
 }
 
+/** Set while the Nuvio sign-in was opened from the Lounge welcome: leads back to it. */
+val backToWelcome=androidx.compose.runtime.mutableStateOf<(() -> Unit)?>(null)
+/** After a Nuvio sign-in, the app opens on Lounge so the profile can move to Google right away. */
+val moveToGoogle=androidx.compose.runtime.mutableStateOf(false)
 val LocalOpenLounge=androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?>{null}
 
 @Composable

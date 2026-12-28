@@ -9,6 +9,7 @@ import com.nuvio.app.nawflix.LocalFilmTint
 import com.nuvio.app.nawflix.rememberGlassBackdrop
 import com.nuvio.app.nawflix.liquidGlass
 import com.nuvio.app.nawflix.glassSource
+import com.nuvio.app.nawflix.candyGlass
 import com.nuvio.app.nawflix.Glass
 import androidx.compose.animation.animateContentSize
 import com.nuvio.app.core.ui.NuvioDesktopAnimation
@@ -669,14 +670,16 @@ private fun DesktopHomeHeroFrame(
                     .widthIn(max = layout.contentMaxWidth),
                 contentAlignment = Alignment.BottomStart,
             ) {
-                HeroDesktopContentLayers(
-                    items = items,
-                    pagerState = pagerState,
-                    layout = layout,
-                    heroWidthPx = heroWidthPx,
-                    onItemClick = onItemClick,
-                    includePagerNeighbors = includePagerNeighbors,
-                )
+                androidx.compose.runtime.CompositionLocalProvider(com.nuvio.app.nawflix.LocalGlassBackdrop provides glassBackdrop) {
+                    HeroDesktopContentLayers(
+                        items = items,
+                        pagerState = pagerState,
+                        layout = layout,
+                        heroWidthPx = heroWidthPx,
+                        onItemClick = onItemClick,
+                        includePagerNeighbors = includePagerNeighbors,
+                    )
+                }
             }
 
             if (isFullscreenActionSupported) {
@@ -1042,9 +1045,11 @@ private fun DesktopHeroContentBlock(
                 Surface(
                     modifier = Modifier
                         .height(48.dp)
+                        .candyGlass(24.dp, colorScheme.primary)
+                        .clip(CircleShape)
                         .clickable { onItemClick(item) },
-                    color = colorScheme.onBackground,
-                    contentColor = colorScheme.background,
+                    color = Color.Transparent,
+                    contentColor = colorScheme.onPrimary,
                     shape = RoundedCornerShape(40.dp),
                 ) {
                     Box(

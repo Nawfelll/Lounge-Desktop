@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
 internal static class Layout {
-    public const string Version = "3.0.4";
+    public const string Version = "3.0.5";
 #if SYNC_TEST
     public const string InstallId = Version+" - Test synchro";
 #else

@@ -41,7 +41,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.border
@@ -72,7 +74,7 @@ private suspend fun addSaga(saga: Saga, order: SagaOrder) {
         LibraryRepository.save(
             LibraryItem(
                 id = film.id,
-                type = "movie",
+                type = film.type,
                 name = film.name,
                 poster = film.poster,
                 releaseInfo = film.year,
@@ -81,12 +83,12 @@ private suspend fun addSaga(saga: Saga, order: SagaOrder) {
         )
         delay(3)
     }
-    val name = if (saga.orders.size > 1) "${saga.name} : ${order.label}" else saga.name
+    val name = saga.playlistName(order)
     PlaylistRepository.ensureLoaded()
     if (PlaylistRepository.playlists.value.none { it.name == name }) {
         val id = PlaylistRepository.create(name)
         order.films.forEach {
-            PlaylistRepository.toggle(id, PlaylistItem(it.id, "movie", it.name, poster = it.poster))
+            PlaylistRepository.toggle(id, PlaylistItem(it.id, it.type, it.name, poster = it.poster))
         }
     }
     NuvioToastController.show("Saga ajoutée à ta bibliothèque, et en playlist dans l'ordre.")
@@ -118,7 +120,7 @@ fun rememberSagaOpener(metaId: String, imdbId: String? = null, onOpen: ((MetaPre
             onOpen = onOpen?.let { openFilm ->
                 { film ->
                     open = false
-                    openFilm(MetaPreview(id = film.id, type = "movie", name = film.name, poster = film.poster, releaseInfo = film.year))
+                    openFilm(MetaPreview(id = film.id, type = film.type, name = film.name, poster = film.poster, releaseInfo = film.year))
                 }
             },
         )
@@ -130,13 +132,17 @@ fun rememberSagaOpener(metaId: String, imdbId: String? = null, onOpen: ((MetaPre
 @Composable
 internal fun SagaWindow(saga: Saga, here: String?, onClose: () -> Unit, onAdd: (SagaOrder) -> Unit, onOpen: ((SagaFilm) -> Unit)?) {
     var chosen by remember { mutableStateOf(0) }
-    val order = saga.orders[chosen.coerceIn(0, saga.orders.lastIndex)]
+    val shows = remember(saga) { SagaSeries.count(saga) }
+    // From the page of a series, the series are already there.
+    var withSeries by remember(saga) { mutableStateOf(shows > 0 && saga.orders.first().films.none { it.id == here }) }
+    val orders = remember(saga, withSeries) { if (withSeries) SagaSeries.orders(saga) else saga.orders }
+    val order = orders[chosen.coerceIn(0, orders.lastIndex)]
     val watched by remember {
         WatchedRepository.ensureLoaded()
         WatchedRepository.uiState
     }.collectAsStateWithLifecycle()
-    val seen = remember(watched.watchedKeys, saga) {
-        order.films.filter { WatchingState.isPosterWatched(watched.watchedKeys, MetaPreview(it.id, "movie", it.name)) }.map { it.id }.toSet()
+    val seen = remember(watched.watchedKeys, order) {
+        order.films.filter { WatchingState.isPosterWatched(watched.watchedKeys, MetaPreview(it.id, it.type, it.name)) }.map { it.id }.toSet()
     }
     val shape = RoundedCornerShape(28.dp)
     Column(Modifier.padding(24.dp).widthIn(max = 980.dp).clip(shape).softSurface(28.dp, DeepGlass)) {
@@ -155,7 +161,7 @@ internal fun SagaWindow(saga: Saga, here: String?, onClose: () -> Unit, onAdd: (
                 val years = order.films.map { it.year }.filter { it.isNotBlank() }
                 Text(
                     listOfNotNull(
-                        "${order.films.size} films",
+                        order.contents(),
                         years.minOrNull()?.let { first -> if (first == years.max()) first else "$first à ${years.max()}" },
                         seen.size.takeIf { it > 0 }?.let { if (it == 1) "1 déjà vu" else "$it déjà vus" },
                     ).joinToString("  ·  "),
@@ -166,7 +172,16 @@ internal fun SagaWindow(saga: Saga, here: String?, onClose: () -> Unit, onAdd: (
             RoundClose(onClose, Modifier.align(Alignment.TopEnd).padding(20.dp))
         }
         Column(Modifier.padding(start = 32.dp, end = 32.dp, top = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            if (saga.orders.size > 1) OrderChoice(saga.orders, chosen) { chosen = it }
+            if (saga.orders.size > 1 || shows > 0) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (saga.orders.size > 1) OrderChoice(saga.orders, chosen) { chosen = it }
+                    if (shows > 0) SeriesSwitch(withSeries) { withSeries = !withSeries }
+                }
+            }
             SagaPosters(order, here, seen, Modifier.weight(1f, fill = false), onOpen)
             NawflixButton("Ajouter à ma bibliothèque", { onAdd(order) }, icon = Icons.Rounded.Add, primary = true)
         }
@@ -216,6 +231,30 @@ private fun OrderChoice(orders: List<SagaOrder>, chosen: Int, onChoose: (Int) ->
                     .padding(horizontal = 18.dp, vertical = 9.dp),
             )
         }
+    }
+}
+
+/** Adds the series of the saga among its films, or takes them away. */
+@Composable
+private fun SeriesSwitch(on: Boolean, onSwitch: () -> Unit) {
+    val palette = MaterialTheme.themePalette
+    val capsule = RoundedCornerShape(50)
+    val ground by animateColorAsState(if (on) palette.secondary else Color.White.copy(alpha = .07f), soft())
+    val ink by animateColorAsState(if (on) palette.onSecondary else Color.White.copy(alpha = .9f), soft())
+    Row(
+        Modifier
+            .clip(capsule)
+            .background(ground)
+            .toggleable(on, role = Role.Switch) {
+                Nawflix.platform.play(NawflixCue.SELECT)
+                onSwitch()
+            }
+            .padding(start = 14.dp, end = 18.dp, top = 12.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(if (on) Icons.Rounded.Check else Icons.Rounded.Add, null, tint = ink, modifier = Modifier.size(18.dp))
+        Text("Séries", color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -274,7 +313,7 @@ internal fun SagaPosters(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 8.dp),
                 )
-                Text(film.year, color = Muted, fontSize = 12.sp)
+                Text(if (film.isSeries) "Série  ·  ${film.year}" else film.year, color = Muted, fontSize = 12.sp)
             }
         }
     }
