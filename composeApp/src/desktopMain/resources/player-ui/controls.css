@@ -3982,3 +3982,100 @@ svg {
 .audio-delay[hidden] {
   display: none;
 }
+
+/* The end of a film */
+.end-ideas {
+  --candy: #ffcedf;
+  --ink: #090a0c;
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  overflow: hidden;
+  color: #faf8fa;
+  font-size: 22px;
+  line-height: 1.35;
+  animation: end-in 220ms ease both;
+}
+.end-ideas[hidden] { display: none; }
+@keyframes end-in { from { opacity: 0; } }
+.player.end-ideas-open .top-gradient,
+.player.end-ideas-open .bottom-gradient,
+.player.end-ideas-open .metadata,
+.player.end-ideas-open .parental-guide,
+.player.end-ideas-open .pause-metadata-overlay,
+.player.end-ideas-open .skip-prompt,
+.player.end-ideas-open .next-episode-card,
+.player.end-ideas-open .header-actions,
+.player.end-ideas-open .center-controls,
+.player.end-ideas-open .progress {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.end-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1920px;
+  height: 1080px;
+  transform: translate(-50%, -50%) scale(var(--fit, 1));
+}
+.end-ideas button { font: inherit; border: 0; background: none; padding: 0; color: inherit; cursor: pointer; }
+.end-ideas button:focus-visible { outline: 3px solid #fff; outline-offset: 7px; }
+.end-ideas h1, .end-ideas h2, .end-ideas p { margin: 0; }
+/* The frame is a hole: its shadow is the whole page, and the film plays behind. */
+.end-frame {
+  position: absolute;
+  left: 100px;
+  top: 334px;
+  width: 526px;
+  height: 296px;
+  border-radius: 16px;
+  overflow: visible;
+  cursor: pointer;
+  box-shadow: 0 0 0 1px #2c2d30, 0 0 0 4000px var(--ink);
+}
+.end-track { position: absolute; inset: auto 0 0; height: 16px; border-radius: 0 0 16px 16px; overflow: hidden; }
+.end-track::before { content: ""; position: absolute; inset: auto 0 0; height: 5px; background: #56555a; }
+.end-track i { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--candy); }
+.end-brand { position: absolute; left: 98px; top: 54px; }
+.end-brand svg { display: block; width: 186px; height: 51px; }
+.end-clock { position: absolute; right: 98px; top: 62px; font-size: 24px; font-weight: 500; color: #dad9de; font-variant-numeric: tabular-nums; }
+.end-live { position: absolute; left: 100px; top: 282px; display: flex; gap: 13px; align-items: center; color: var(--candy); font-weight: 600; }
+.end-sound { display: flex; align-items: center; gap: 4px; height: 22px; }
+.end-sound i { width: 4px; height: 11px; background: currentColor; border-radius: 4px; animation: end-pulse 1.4s ease-in-out infinite alternate; }
+.end-sound i:nth-child(2) { height: 21px; animation-delay: -.8s; }
+.end-sound i:nth-child(3) { height: 15px; animation-delay: -.35s; }
+.end-sound i:nth-child(4) { height: 8px; animation-delay: -1s; }
+.end-live.still .end-sound { display: none; }
+@keyframes end-pulse { to { transform: scaleY(.4); } }
+.end-now { position: absolute; left: 100px; top: 658px; width: 526px; }
+.end-now h2 { font-size: 36px; line-height: 1.2; letter-spacing: -1px; margin-bottom: 6px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.end-now p, .end-intro, .end-details { color: #b6b4be; }
+.end-ideas .end-action { height: 70px; border-radius: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 14px; padding: 0 34px; font-size: 24px; font-weight: 700; line-height: 1; transition: background-color .15s, scale .15s; }
+.end-ideas .end-action:active { scale: .98; }
+.end-action svg { width: 26px; height: 26px; }
+.end-ideas .end-back { margin-top: 32px; background: #222226; box-shadow: inset 0 0 0 1px #ffffff14; }
+.end-ideas .end-back:hover { background: #323237; }
+.end-next { position: absolute; left: 734px; top: 116px; width: 1086px; }
+.end-next::before { content: ""; position: absolute; inset: -116px -100px -150px -90px; z-index: -1; background: radial-gradient(ellipse at 45% 48%, #22171d66, transparent 62%); }
+.end-next h1 { font-size: 68px; letter-spacing: -3px; line-height: 1.13; font-weight: 700; }
+.end-intro { font-size: 25px; margin: 12px 0 36px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.end-intro b { color: #eeeaf0; font-weight: 600; }
+.end-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
+.end-idea { text-align: left; border-radius: 16px; min-width: 0; }
+.end-poster { display: block; position: relative; height: 473px; border-radius: 15px; background: #1b1a20; box-shadow: inset 0 0 0 1px #ffffff15; transition: box-shadow .15s; }
+.end-poster img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.end-idea:hover .end-poster { box-shadow: 0 0 0 3px #ffffff80; }
+.end-idea[aria-pressed="true"] .end-poster { box-shadow: 0 0 0 5px var(--ink), 0 0 0 9px var(--candy), 0 16px 52px #0007; }
+.end-ideas .end-idea:focus-visible { outline: 0; }
+.end-idea:focus-visible .end-name { text-decoration: underline; text-underline-offset: 7px; }
+.end-name, .end-details { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.end-name { margin: 23px 0 5px; font-weight: 700; font-size: 27px; line-height: 1.35; letter-spacing: -.7px; }
+.end-idea[aria-pressed="true"] .end-name { color: var(--candy); }
+.end-details { font-size: 20px; }
+/* He walks under the posters, beside the button. */
+.end-moka { position: absolute; left: 960px; top: 780px; width: 860px; height: 300px; overflow: visible; pointer-events: none; }
+.end-ideas .end-play { background: var(--candy); color: #181015; margin-top: 34px; min-width: 219px; }
+.end-ideas .end-play:hover { background: #ffe3ed; }
+@media (prefers-reduced-motion: reduce) { .end-ideas, .end-ideas * { animation: none !important; transition: none !important; } }

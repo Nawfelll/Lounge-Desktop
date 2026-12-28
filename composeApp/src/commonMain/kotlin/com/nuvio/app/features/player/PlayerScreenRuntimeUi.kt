@@ -554,6 +554,11 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         },
         nextEpisodePlayable = onChannel || nextEpisodeInfo?.hasAired == true,
         zapLabel = stringResource(Res.string.player_zap),
+        endIdeasVisible = showEndIdeas && !playerControlsLocked,
+        endIdeasInCredits = showEndIdeas && skipIntervals.any {
+            it.type in ratingCreditTypes && playbackSnapshot.positionMs >= it.startTime * 1_000.0
+        },
+        endIdeas = remember(endIdeas) { endIdeas.map { it.toEndIdea() } },
     )
     val gestureCallbacks = rememberSurfaceGestureCallbacks()
     val fold = LocalFold.current?.takeIf { !isInPip }
@@ -963,10 +968,10 @@ internal fun releaseRetainedPlayerBeforeNavigation(
     }
 }
 
-private fun PlayerScreenRuntime.requestBack() {
+private fun PlayerScreenRuntime.requestBack(leave: PlayerBackRequest = args.onBack) {
     flushWatchProgress()
     val exitingController = playerLifecycleController
-    args.onBack { afterRelease, releaseFailed ->
+    leave { afterRelease, releaseFailed ->
         val releaseAttemptId = playerReleaseSurfaceRetention.begin()
         try {
             releaseRetainedPlayerBeforeNavigation(
@@ -1158,6 +1163,15 @@ internal fun PlayerScreenRuntime.handlePlayerControlsEvent(type: String, value: 
         }
         "submitIntroCommit" -> submitIntroFromPlayerControls()
         "skipInterval" -> activeSkipInterval?.let { skipInterval(it) }
+        "dismissEndIdeas" -> {
+            endIdeasDismissed = true
+            showEndIdeas = false
+            controlsVisible = true
+        }
+        "playEndIdea" -> {
+            val film = endIdeas.getOrNull(value.toInt())?.takeIf { showEndIdeas } ?: return true
+            args.onPlayNext?.let { playNext -> requestBack { release -> playNext(film, release) } }
+        }
         "playNextEpisode" -> {
             if (onChannel) {
                 PlaylistChannel.advance()

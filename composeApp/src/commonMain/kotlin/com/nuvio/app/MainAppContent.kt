@@ -1769,6 +1769,27 @@ internal fun MainAppContent(
                                 }
                             },
                             onOpenPartyMedia = ::openPartyMedia,
+                            onPlayNext = { film ->
+                                launchPlaybackWithDownloadPreference(
+                                    type = film.type,
+                                    videoId = film.defaultVideoId ?: film.id,
+                                    parentMetaId = film.id,
+                                    parentMetaType = film.type,
+                                    title = film.name,
+                                    logo = film.logo,
+                                    poster = film.poster,
+                                    background = film.background,
+                                    seasonNumber = null,
+                                    episodeNumber = null,
+                                    episodeTitle = null,
+                                    episodeThumbnail = null,
+                                    pauseDescription = film.description,
+                                    resumePositionMs = null,
+                                    resumeProgressFraction = null,
+                                    manualSelection = false,
+                                    startFromBeginning = true,
+                                )
+                            },
                         )
                     }
                 }

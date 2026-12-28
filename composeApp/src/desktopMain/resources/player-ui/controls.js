@@ -552,6 +552,7 @@ const chromeInteractionSelector = [
   ".modal-layer",
   ".skip-prompt",
   ".next-episode-card",
+  ".end-ideas",
 ].join(",");
 
 const send = (type, value = 0) => {
@@ -873,6 +874,7 @@ const formatTime = milliseconds => {
 };
 
 const setProgress = (positionMs, durationMs, bufferedPositionMs) => {
+  window.loungeEndIdeas?.progress(positionMs, durationMs);
   const percent = durationMs > 0 ? Math.max(0, Math.min(100, positionMs / durationMs * 100)) : 0;
   const bufferPercent = bufferedPositionMs > 0 ?
     Math.max(0, Math.min(100, bufferedPositionMs / durationMs * 100)) : 0;
@@ -2922,6 +2924,7 @@ const renderChrome = () => {
   } else {
     renderNativePlaybackPrompts();
   }
+  window.loungeEndIdeas?.render(!showOpening && !showError);
   renderPartyChrome();
   syncChromeAutoHideTimer(showOpening);
 };
@@ -3802,7 +3805,7 @@ window.playerControls = nextState => {
 
 const isControlsSurfaceEvent = event => {
   if (activeModal) return true;
-  if (event.target.closest("button, input, textarea, select, a, .action-pill, .volume-control, .modal-layer, .skip-prompt, .next-episode-card")) {
+  if (event.target.closest("button, input, textarea, select, a, .action-pill, .volume-control, .modal-layer, .skip-prompt, .next-episode-card, .end-ideas")) {
     return true;
   }
 

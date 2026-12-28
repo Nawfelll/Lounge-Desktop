@@ -535,9 +535,22 @@ internal class NativePlayerController(
         }
     }
 
+    /** Where the page leaves a hole for the picture: "left,top,right,bottom", each the part of the window to keep free. */
+    private fun setVideoFrame(margins: String) {
+        val (left, top, right, bottom) = margins.split(',').mapNotNull(String::toDoubleOrNull)
+            .takeIf { sides -> sides.size == 4 && sides.all { it in 0.0..0.9 } } ?: return
+        val current = handle.takeIf { it != 0L } ?: return
+        runCatching { NativePlayerBridge.setVideoMargins(current, left, top, right, bottom) }
+            .onFailure { log.w { "setVideoMargins unavailable: ${it.message}" } }
+    }
+
     private fun handlePlayerEvent(type: String, value: Double) {
         if (type.shouldLogNativeControlEvent()) {
             log.d { "event received handle=$handle type=$type value=$value" }
+        }
+        if (type.startsWith(VIDEO_FRAME_EVENT)) {
+            setVideoFrame(type.removePrefix(VIDEO_FRAME_EVENT))
+            return
         }
         when (type) {
             "cursorActivity" -> host.noteCursorActivity()
@@ -1627,6 +1640,20 @@ private fun PlayerControlsState.toControlsJson(isFullscreen: Boolean, onImageRea
         append(',')
         appendJsonField("zapLabel", zapLabel)
         append(',')
+        appendJsonField("endIdeasVisible", endIdeasVisible)
+        append(',')
+        appendJsonField("endIdeasInCredits", endIdeasInCredits)
+        append(',')
+        appendJsonArrayField("endIdeas", endIdeas) { idea ->
+            append('{')
+            appendJsonField("name", idea.name)
+            append(',')
+            appendJsonField("details", idea.details)
+            append(',')
+            appendJsonField("poster", idea.poster)
+            append('}')
+        }
+        append(',')
         appendJsonField("nightMode", NightMode.enabled)
         append(',')
         appendJsonField("showSubmitIntro", showSubmitIntro)
@@ -1776,6 +1803,8 @@ private val partyJson = Json { encodeDefaults = true }
 
 private fun PlayerControlPartyState.withWebviewImages(onImageReady: () -> Unit): PlayerControlPartyState =
     copy(profile = profile.copy(imageUrl = if (active) "" else WebviewImages.resolve(profile.imageUrl, onImageReady)))
+
+private const val VIDEO_FRAME_EVENT = "videoFrame:"
 
 private fun PlayerControlsState.nativeControlsStructureKey(): PlayerControlsState =
     copy(

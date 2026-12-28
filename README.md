@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/lounge/lounge.svg" alt="Lounge pour Windows x64 · 3.0.5" width="100%"></p>
+<p align="center"><img src="docs/lounge/lounge.svg" alt="Lounge pour Windows x64 · 3.0.6" width="100%"></p>
 
 <h1 align="center">Ton cinéma chez toi. Tes amis à une pause près.</h1>
 
@@ -8,9 +8,9 @@
 
 ## Lounge Server 3.0.3
 
-**[Installer Lounge 3.0.5 pour Windows x64 · EXE](https://github.com/Nawfelll/Lounge-Desktop/releases/download/v3.0.5/Lounge-Installation-3.0.5-Windows-x64.exe)** · Application non signée · [Guide et nouveautés](CHANGELOG-3.0.5.md)
+**[Installer Lounge 3.0.6 pour Windows x64 · EXE](https://github.com/Nawfelll/Lounge-Desktop/releases/download/v3.0.6/Lounge-Installation-3.0.6-Windows-x64.exe)** · Application non signée · [Guide et nouveautés](CHANGELOG-3.0.6.md)
 
-Ferme Lounge, ouvre le fichier téléchargé et clique sur **Installer Lounge**. Utilise ensuite **Lounge 3.0.5** dans le menu Démarrer. Dans **Paramètres → Lounge Server**, coche un dossier de vidéos et associe ta télé. Sur [Android TV 3.0.3](https://github.com/Nawfelll/Lounge-TV/releases/tag/v3.0.3), retrouve les titres sur ton réseau local. Le PC doit rester éveillé et la télé doit pouvoir lire les fichiers d’origine.
+Ferme Lounge, ouvre le fichier téléchargé et clique sur **Installer Lounge**. Utilise ensuite **Lounge 3.0.6** dans le menu Démarrer. Dans **Paramètres → Lounge Server**, coche un dossier de vidéos et associe ta télé. Sur [Android TV 3.0.3](https://github.com/Nawfelll/Lounge-TV/releases/tag/v3.0.3), retrouve les titres sur ton réseau local. Le PC doit rester éveillé et la télé doit pouvoir lire les fichiers d’origine.
 
 **Mises à jour** · Depuis la 3.0.3 ou une version plus ancienne, lance cet EXE une fois. À partir de la 3.0.4, les nouvelles versions se téléchargent et s’installent toutes seules.
 

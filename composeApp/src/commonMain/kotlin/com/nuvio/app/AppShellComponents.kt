@@ -222,10 +222,11 @@ internal fun rememberGuardedPlayerPopBackStack(
     navController: NuvioNavigator,
     route: AppRoute,
     beforePop: () -> Unit = {},
+    afterPop: () -> Unit = {},
 ): PlayerBackRequest {
     val guard = remember(route) { PlayerBackReleaseGuard() }
 
-    return remember(navController, route, beforePop, guard) {
+    return remember(navController, route, beforePop, afterPop, guard) {
         { releaseBeforeBack ->
             guard.request(
                 canStart = {
@@ -235,8 +236,8 @@ internal fun rememberGuardedPlayerPopBackStack(
                 releaseBeforeBack = releaseBeforeBack,
                 beforePop = beforePop,
                 pop = {
-                    navController.currentRoute == route &&
-                        navController.popBackStack(expectedRoute = route)
+                    (navController.currentRoute == route &&
+                        navController.popBackStack(expectedRoute = route)).also { left -> if (left) afterPop() }
                 },
             )
         }

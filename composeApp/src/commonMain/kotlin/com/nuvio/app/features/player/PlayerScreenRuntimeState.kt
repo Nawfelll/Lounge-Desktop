@@ -270,6 +270,10 @@ internal class PlayerScreenRuntime(
     var nextEpisodeInfo by mutableStateOf<NextEpisodeInfo?>(null)
     var showNextEpisodeCard by mutableStateOf(false)
     var nextEpisodeCardDismissed by mutableStateOf(false)
+    var endIdeas by mutableStateOf<List<com.nuvio.app.features.details.MetaDetails>>(emptyList())
+    var showEndIdeas by mutableStateOf(false)
+    var endIdeasDismissed by mutableStateOf(false)
+    var endIdeasRequested = false
     var nextEpisodeAutoPlaySearching by mutableStateOf(false)
     var nextEpisodeAutoPlaySourceName by mutableStateOf<String?>(null)
     var nextEpisodeAutoPlayCountdown by mutableStateOf<Int?>(null)

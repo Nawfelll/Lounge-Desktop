@@ -7,16 +7,16 @@ import kotlin.test.*
 class LoungeInstallationTest {
     @Test fun testBuildCannotSelectRegularInstall(){
         val base=Files.createTempDirectory("lounge-alternate-")
-        val dir=base.resolve("Programs/Lounge Desktop/3.0.5 - Test synchro")
+        val dir=base.resolve("Programs/Lounge Desktop/3.0.6 - Test synchro")
         val app=Files.createDirectories(dir.resolve("app"))
         val launcher=Files.createFile(dir.resolve("Lounge.exe"))
         val tool=Files.createFile(app.resolve("Lounge.Maintenance.exe"))
         val marker=dir.resolve(".lounge-install")
         try{
-            Files.writeString(marker,"Lounge Desktop 3.0.5 / standard")
-            assertNull(LoungeInstallation.component(base,launcher,"3.0.5"))
-            Files.writeString(marker,"Lounge Desktop 3.0.5 / sync-test / test")
-            assertEquals(tool,LoungeInstallation.component(base,launcher,"3.0.5"))
+            Files.writeString(marker,"Lounge Desktop 3.0.6 / standard")
+            assertNull(LoungeInstallation.component(base,launcher,"3.0.6"))
+            Files.writeString(marker,"Lounge Desktop 3.0.6 / sync-test / test")
+            assertEquals(tool,LoungeInstallation.component(base,launcher,"3.0.6"))
             assertNull(LoungeInstallation.component(base,launcher,"3.0.3"))
         }finally{
             listOf(tool,launcher,marker,app,dir,dir.parent,dir.parent.parent,base).forEach{Files.deleteIfExists(it)}

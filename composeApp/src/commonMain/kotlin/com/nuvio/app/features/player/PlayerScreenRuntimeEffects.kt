@@ -447,6 +447,7 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
 
     BindPlayerUiVisibilityEffects()
     BindPlayerMetadataAndSkipEffects()
+    BindEndIdeasEffects()
     BindPartyEffects()
 
     DisposableEffect(activeSourceUrl) {

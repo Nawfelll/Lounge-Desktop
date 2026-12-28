@@ -74,8 +74,11 @@ class LetterboxdAndSagaTest {
         assertEquals(released.indexOf("tt2527338") - 1, released.indexOf("tt8111088"))
         assertEquals(told.indexOf("tt0086190") + 1, told.indexOf("tt8111088"))
         assertEquals("tt12262202", told.first())
-        assertEquals("9 films  ·  14 séries", SagaSeries.orders(starWars)[0].contents())
-        assertEquals(9, starWars.orders[0].films.size)
+        assertEquals("11 films  ·  14 séries", SagaSeries.orders(starWars)[0].contents())
+        assertEquals(11, starWars.orders[0].films.size)
+        // Solo, Andor, Rogue One, then Episode IV.
+        assertEquals(listOf("tt9253284", "tt3748528", "tt0076759"), told.subList(told.indexOf("tt9253284"), told.indexOf("tt0076759") + 1))
+        assertTrue(told.indexOf("tt3778644") < told.indexOf("tt8466564"))
         assertEquals(23, SagaSeries.count(Sagas.of("tt9140554")!!))
         Sagas.all.forEach { saga ->
             SagaSeries.orders(saga).zip(saga.orders).forEach { (mixed, films) ->

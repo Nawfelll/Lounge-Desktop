@@ -85,6 +85,8 @@ internal object NativePlayerBridge {
     external fun setVolume(handle: Long, level: Float)
     external fun volume(handle: Long): Float
     external fun setResizeMode(handle: Long, mode: Int)
+    /** Windows only: keeps the picture inside a part of the window, as fractions of its size. All zero gives it back the whole window. */
+    external fun setVideoMargins(handle: Long, left: Double, top: Double, right: Double, bottom: Double)
     external fun durationMs(handle: Long): Long
     external fun positionMs(handle: Long): Long
     external fun bufferedPositionMs(handle: Long): Long
@@ -318,6 +320,8 @@ internal object NativePlayerBridge {
                 .replace("/* __NUVIO_PLAYER_FONT_FACES__ */", nativePlayerFontFaces())
                 .toByteArray(Charsets.UTF_8),
             "controls.js" to readResourceBytes("/player-ui/controls.js"),
+            "end-moka.js" to readResourceBytes("/player-ui/end-moka.js"),
+            "end-ideas.js" to readResourceBytes("/player-ui/end-ideas.js"),
             "party.css" to readResourceBytes("/player-ui/party.css"),
             "party.js" to readResourceBytes("/player-ui/party.js"),
             "loading-indicator.js" to readResourceBytes("/player-ui/loading-indicator.js"),

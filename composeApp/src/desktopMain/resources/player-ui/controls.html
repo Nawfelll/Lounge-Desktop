@@ -332,6 +332,32 @@
           </div>
         </div>
       </section>
+      <section class="end-ideas" id="endIdeas" aria-label="Fin du film" hidden>
+        <div class="end-stage" id="endStage">
+          <div class="end-frame" id="endFrame"><div class="end-track"><i id="endTrack"></i></div></div>
+          <div class="end-brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 270 74" role="img" aria-label="Lounge"><path fill="#f8cfdf" fill-rule="evenodd" transform="translate(0 2)" d="M8 28 C7 12 13 6 31 6 C49 6 56 10 56 27 C50 26 45 30 44 38 C37 37 26 37 20 38 C19 31 15 26 8 28 Z M20 20 C17 20 17 29 20 29 C23 29 23 20 20 20 Z M43 20 C40 20 40 29 43 29 C46 29 46 20 43 20 Z M28 27 C26 25 24 27 25 29 C29 34 35 34 38 29 C39 26 37 25 35 27 C34 29 30 29 28 27 Z M3 42 C1 36 3 31 9 31 C15 30 17 36 17 42 C25 40 39 40 47 42 C47 34 51 30 56 31 C62 32 63 36 61 43 L59 51 Q58 55 54 55 L54 58 Q54 61 51 61 L47 61 Q44 61 44 58 L44 56 L20 56 L20 58 Q20 61 17 61 L13 61 Q10 61 10 58 L10 55 Q5 55 4 50 Z"/><path fill="none" stroke="#f8cfdf" stroke-width="9.6" stroke-linecap="round" stroke-linejoin="round" d="M90 10 C86 23 82 40 81 49 C88 47 95 47 102 49 M127 32 C126 22 107 23 106 40 C105 55 124 54 128 38 C129 34 129 30 126 27 M143 26 C141 34 134 50 146 50 C155 50 159 38 162 26 L157 49 M176 26 L171 49 C174 35 182 24 190 26 C202 28 188 46 194 49 M227 29 C222 20 205 27 205 42 C205 55 222 51 228 33 L229 26 L223 54 C220 68 206 70 200 62 M241 38 C251 39 266 34 262 27 C257 18 239 27 240 42 C240 54 255 51 263 46"/></svg></div>
+          <time class="end-clock" id="endClock"></time>
+          <div class="end-live" id="endLive"><span class="end-sound" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="endLiveLabel"></span></div>
+          <div class="end-now">
+            <h2 id="endTitle"></h2>
+            <p id="endTime"></p>
+            <button class="end-action end-back" id="endBack" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg>
+              Revenir au film
+            </button>
+          </div>
+          <div class="end-next">
+            <h1>Encore un film ?</h1>
+            <p class="end-intro">Parce que tu as regardé <b id="endBecause"></b></p>
+            <div class="end-list" id="endList" role="group" aria-label="Idées pour la suite"></div>
+            <button class="end-action end-play" id="endPlay" type="button">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 4.7a2 2 0 0 1 3-1.8l12 7.3a2.1 2.1 0 0 1 0 3.6L8 21.1a2 2 0 0 1-3-1.8Z"/></svg>
+              Regarder
+            </button>
+          </div>
+          <svg class="end-moka" id="endMoka" viewBox="960 780 860 300" aria-hidden="true"></svg>
+        </div>
+      </section>
       <section class="player-toast" id="playerToast" aria-live="polite" aria-atomic="true" aria-hidden="true">
         <svg class="player-toast-icon" id="playerToastIcon" aria-hidden="true" hidden><use id="playerToastIconUse" href="#icon-speed"></use></svg>
         <span class="player-toast-text" id="playerToastText"></span>
@@ -654,5 +680,7 @@
   <script src="loading-indicator.js"></script>
   <script src="party.js"></script>
   <script src="controls.js"></script>
+  <script src="end-moka.js"></script>
+  <script src="end-ideas.js"></script>
 </body>
 </html>

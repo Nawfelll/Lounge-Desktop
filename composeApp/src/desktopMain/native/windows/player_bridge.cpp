@@ -1189,6 +1189,13 @@ public:
         }
     }
 
+    void setVideoMargins(double left, double top, double right, double bottom) {
+        setStringProperty("video-margin-ratio-left", std::to_string(left));
+        setStringProperty("video-margin-ratio-top", std::to_string(top));
+        setStringProperty("video-margin-ratio-right", std::to_string(right));
+        setStringProperty("video-margin-ratio-bottom", std::to_string(bottom));
+    }
+
     long long durationMs() {
         return (long long)std::llround(doubleProperty("duration", 0.0) * 1000.0);
     }
@@ -2890,6 +2897,13 @@ extern "C" JNIEXPORT jfloat JNICALL
 Java_com_nuvio_app_features_player_desktop_NativePlayerBridge_volume(JNIEnv *, jobject, jlong handle) {
     auto player = playerFromHandle(handle);
     return player ? (jfloat)player->volume() : 1.0f;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_nuvio_app_features_player_desktop_NativePlayerBridge_setVideoMargins(
+    JNIEnv *, jobject, jlong handle, jdouble left, jdouble top, jdouble right, jdouble bottom) {
+    auto player = playerFromHandle(handle);
+    if (player) player->setVideoMargins(left, top, right, bottom);
 }
 
 extern "C" JNIEXPORT void JNICALL

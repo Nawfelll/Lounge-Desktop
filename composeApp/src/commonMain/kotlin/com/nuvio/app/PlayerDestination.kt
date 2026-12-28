@@ -5,9 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.nuvio.app.core.ui.NuvioToastController
+import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.party.PartyMedia
 import com.nuvio.app.features.player.ExternalPlayerIntentResult
 import com.nuvio.app.features.player.ExternalPlayerPlatform
@@ -17,6 +22,9 @@ import com.nuvio.app.features.player.PlayerScreen
 import com.nuvio.app.features.watchprogress.ResumePromptRepository
 import com.nuvio.app.navigation.NuvioNavigator
 import com.nuvio.app.navigation.PlayerRoute
+
+/** Going from one film to the next keeps the full screen; leaving the last one gives back the window of the beginning. */
+private var fullscreenBeforeNext: Boolean? = null
 
 @Composable
 internal fun PlayerDestination(
@@ -30,6 +38,7 @@ internal fun PlayerDestination(
     openExternalStreamUrl: (String) -> Boolean,
     onSystemBackHandlerChanged: (PlayerRoute, (() -> Unit)?) -> Unit,
     onOpenPartyMedia: (PartyMedia) -> Unit,
+    onPlayNext: (MetaDetails) -> Unit,
 ) {
     val popBack = rememberGuardedPopBackStack(
         navController = navController,
@@ -45,7 +54,7 @@ internal fun PlayerDestination(
         return
     }
     val currentFullscreen = com.nuvio.app.core.ui.isFullscreenActionActive()
-    val initialFullscreen = remember { currentFullscreen }
+    val initialFullscreen = remember { (fullscreenBeforeNext ?: currentFullscreen).also { fullscreenBeforeNext = null } }
     val onBackBase = rememberGuardedPlayerPopBackStack(
         navController = navController,
         route = route,
@@ -59,6 +68,23 @@ internal fun PlayerDestination(
             onBackBase(releaseBeforeBack)
         }
     }
+    var chosen by remember(route) { mutableStateOf<MetaDetails?>(null) }
+    val latestOnPlayNext by rememberUpdatedState(onPlayNext)
+    val afterPlayer = remember(route) {
+        {
+            chosen?.let { film ->
+                fullscreenBeforeNext = initialFullscreen
+                latestOnPlayNext(film)
+            }
+            Unit
+        }
+    }
+    val leaveForNext = rememberGuardedPlayerPopBackStack(
+        navController = navController,
+        route = route,
+        beforePop = ResumePromptRepository::markPlayerExitedNormally,
+        afterPop = afterPlayer,
+    )
     val registerSystemBack = remember(route, onSystemBackHandlerChanged) {
         { handler: (() -> Unit)? -> onSystemBackHandlerChanged(route, handler) }
     }
@@ -157,6 +183,10 @@ internal fun PlayerDestination(
             openExternalStreamUrl(url)
         },
         onOpenPartyMedia = onOpenPartyMedia,
+        onPlayNext = { film, release ->
+            chosen = film
+            leaveForNext(release)
+        },
         modifier = Modifier.fillMaxSize(),
     )
 }
