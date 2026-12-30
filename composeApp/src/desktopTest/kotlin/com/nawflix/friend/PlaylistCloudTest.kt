@@ -21,6 +21,54 @@ class PlaylistCloudTest {
         assertEquals(list("Weekend","Dark","Lost"),merged)
         assertEquals(JsonArray(emptyList()),mergeLists(base,JsonArray(emptyList()),base))
     }
+    @Test fun theNewOrderOfOneScreenReachesTheOthers(){
+        val base=list("Soirée","A","B","C")
+        val moved=list("Soirée","C","A","B")
+        assertEquals(moved,mergeLists(base,base,moved))
+        assertEquals(moved,mergeLists(base,moved,base))
+        // Added at the top here, or there.
+        assertEquals(list("Soirée","N","A","B","C"),mergeLists(base,list("Soirée","N","A","B","C"),base))
+        assertEquals(list("Soirée","N","A","B","C"),mergeLists(base,base,list("Soirée","N","A","B","C")))
+        // Moved here while another screen adds and removes.
+        assertEquals(list("Soirée","C","A","N"),mergeLists(base,moved,list("Soirée","A","C","N")))
+        // Added here while another screen moves.
+        assertEquals(list("Soirée","C","A","B","N"),mergeLists(base,list("Soirée","A","B","C","N"),moved))
+    }
+    /** The server, with nothing but its last copy. */
+    private class Cloud{
+        var lists=JsonArray(emptyList())
+        var revision=0L
+        val owner="a".repeat(64)
+        fun answer(action:String,body:JsonObject):JsonObject=buildJsonObject{
+            put("owner",owner)
+            if(action=="f-lists-save"){
+                assertEquals(revision,body.getValue("base").jsonPrimitive.long)
+                lists=body.getValue("lists").jsonArray
+                revision++
+            }else if(body.str("owner")!=owner || body.getValue("base").jsonPrimitive.long!=revision)put("lists",lists)
+            put("revision",revision)
+        }
+    }
+    @Test fun aSagaStaysASagaEvenBesideAnOlderVersion(){
+        val cloud=Cloud()
+        suspend fun exchange(copy:ListCopy)=mirrorLists(copy){action,body->cloud.answer(action,buildJsonObject(body))}
+        fun saga(raw:String)=Json.parseToJsonElement(raw).jsonArray.single().jsonObject["ordered"]
+        val raw=JsonArray(list("Saga","IV","V").map{JsonObject(it.jsonObject+("ordered" to JsonPrimitive(true)))}).toString()
+        runBlocking{
+            val pc=exchange(ListCopy(raw,null))
+            val tv=exchange(ListCopy("[]",null))
+            assertEquals(JsonPrimitive(true),saga(tv.raw))
+            // What the published versions write back.
+            cloud.lists=JsonArray(cloud.lists.map{JsonObject(it.jsonObject+("ordered" to JsonNull))})
+            cloud.revision++
+            val after=exchange(pc)
+            assertEquals(JsonPrimitive(true),saga(after.raw))
+            assertEquals(JsonPrimitive(true),saga(exchange(tv).raw))
+            // No endless exchange with it.
+            assertEquals(2L,cloud.revision)
+            assertEquals(after,exchange(after))
+        }
+    }
     @Test fun authenticatedRoundTrip(){
         assumeTrue(System.getenv("FIXTURE_PORT")!=null)
         val client=FriendClient(friendDomain,"b".repeat(64),{true},com.nuvio.app.features.party.PartyRepository)

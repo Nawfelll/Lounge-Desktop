@@ -44,7 +44,7 @@ val releaseAppVersionName = providers.gradleProperty("nuvio.app.versionName").or
 val releaseAppVersionCode = readXcconfigValue(appVersionConfigFile, "CURRENT_PROJECT_VERSION")
     ?.toIntOrNull()
     ?: error("CURRENT_PROJECT_VERSION is missing or invalid in ${appVersionConfigFile.path}")
-// Lounge has one version for the PC, the TV and the phone. 3.0.6 is build 30006.
+// Lounge has one version for the PC, the TV and the phone. 3.0.9 is build 30009.
 val loungeVersionName = Properties().apply {
     rootProject.file("composeApp/Configuration/DesktopVersion.properties").inputStream().use(::load)
 }.getProperty("VERSION_NAME") ?: error("VERSION_NAME is missing from DesktopVersion.properties")

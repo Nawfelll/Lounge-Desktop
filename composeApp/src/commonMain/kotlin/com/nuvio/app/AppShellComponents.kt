@@ -214,7 +214,7 @@ internal data class AppTabActions(
     val onFolderClick: ((collectionId: String, folderId: String) -> Unit)? = null,
     val onRequestedSettingsPageConsumed: () -> Unit = {},
     val onInitialHomeContentRendered: () -> Unit = {},
-    val onPlaylistPlay: (id: String, inOrder: Boolean) -> Unit = { _, _ -> },
+    val onPlaylistPlay: (id: String, mode: com.nuvio.app.nawflix.ChannelMode) -> Unit = { _, _ -> },
 )
 
 @Composable

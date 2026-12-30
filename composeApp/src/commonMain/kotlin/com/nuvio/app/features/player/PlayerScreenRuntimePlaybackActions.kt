@@ -222,7 +222,7 @@ internal fun PlayerScreenRuntime.currentTrackingMedia(): TrackingMediaReference 
     snapshotTrackingScrobbleItemInputs().buildMedia()
 
 internal fun PlayerScreenRuntime.emitTrackingScrobbleStart() {
-    if (onChannel) return
+    if (leavesNoTrace) return
     if (isShortPlaceholderDuration(playbackSnapshot.durationMs)) return
     if (hasRequestedScrobbleStartForCurrentItem) return
     hasRequestedScrobbleStartForCurrentItem = true
@@ -319,7 +319,7 @@ internal fun shouldUpdateTrackingScrobbleAfterSeek(
 ): Boolean = hasActiveScrobble && progressPercent >= 1f && progressPercent < 80f
 
 internal fun PlayerScreenRuntime.emitTrackingSeekScrobbleStart() {
-    if (onChannel) return
+    if (leavesNoTrace) return
     if (isShortPlaceholderDuration(playbackSnapshot.durationMs)) return
     val mediaSnapshot = currentTrackingMedia
     val inputsSnapshot = snapshotTrackingScrobbleItemInputs()
@@ -366,7 +366,7 @@ internal suspend fun PlayerScreenRuntime.resolveParentalGuideImdbId(): String? {
 internal fun PlayerScreenRuntime.flushWatchProgress(
     scrobbleAction: TrackingScrobbleAction = TrackingScrobbleAction.STOP,
 ) {
-    if (onChannel) return
+    if (leavesNoTrace) return
     when (scrobbleAction) {
         TrackingScrobbleAction.PAUSE -> emitTrackingScrobblePause()
         TrackingScrobbleAction.STOP -> emitStopScrobbleForCurrentProgress()
@@ -379,7 +379,7 @@ internal fun PlayerScreenRuntime.flushWatchProgress(
 }
 
 internal fun PlayerScreenRuntime.scheduleProgressSyncAfterSeek() {
-    if (onChannel) return
+    if (leavesNoTrace) return
     val shouldRestartScrobbleAfterSeek = shouldPlay || playbackSnapshot.isPlaying
     seekProgressSyncJob?.cancel()
     seekProgressSyncJob = scope.launch {
@@ -437,15 +437,16 @@ private const val ChannelWatchedThreshold = .8f
 
 internal fun PlayerScreenRuntime.persistPlaybackProgressTick() {
     if (onChannel) {
-        // A channel keeps its own history: no resume card, nothing sent to the trackers.
+        // At random a channel keeps its own history: no resume card, nothing sent to the trackers.
         // The next pick is drawn while this player is still closing: what it reports is not about that one.
-        if (!PlaylistChannel.isShowing(args.parentMetaId, args.seasonNumber, args.episodeNumber)) return
-        val snapshot = playbackSnapshot
-        if (snapshot.positionMs > 0L && !isShortPlaceholderDuration(snapshot.durationMs)) PlaylistChannel.onPlaying()
-        if (snapshot.durationMs > 0L && snapshot.positionMs >= snapshot.durationMs * ChannelWatchedThreshold) {
-            PlaylistChannel.onWatched()
+        if (PlaylistChannel.isShowing(args.parentMetaId, args.seasonNumber, args.episodeNumber)) {
+            val snapshot = playbackSnapshot
+            if (snapshot.positionMs > 0L && !isShortPlaceholderDuration(snapshot.durationMs)) PlaylistChannel.onPlaying()
+            if (snapshot.durationMs > 0L && snapshot.positionMs >= snapshot.durationMs * ChannelWatchedThreshold) {
+                PlaylistChannel.onWatched()
+            }
         }
-        return
+        if (leavesNoTrace) return
     }
     val now = WatchProgressClock.nowEpochMs()
     if (now - lastProgressPersistEpochMs < PlaybackProgressPersistIntervalMs) return

@@ -89,7 +89,7 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
         title,activeSeasonNumber,activeEpisodeNumber,playbackSnapshot.positionMs,playbackSnapshot.durationMs,
         playbackSnapshot.isPlaying,playbackSnapshot.isEnded,
         playbackSnapshotKey==activePlaybackKey && errorMessage==null,
-        (contentType?:parentMetaType).equals("movie",true) && activeEpisodeNumber==null,!onChannel,
+        (contentType?:parentMetaType).equals("movie",true) && activeEpisodeNumber==null,!leavesNoTrace,
         (metaUiState.meta ?: playerMeta)?.genres?.firstOrNull(),
         (metaUiState.meta ?: playerMeta)?.director?.firstOrNull(),
         if(skipIntervals.none{it.type in ratingCreditTypes && it.startTime>0 && it.endTime>it.startTime}) null

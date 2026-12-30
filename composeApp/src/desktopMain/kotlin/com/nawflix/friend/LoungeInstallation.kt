@@ -20,7 +20,7 @@ internal object LoungeInstallation {
 
     internal fun component(local: Path, launcher: Path, release: String): Path? {
         if (!release.matches(Regex("""[0-9]+\.[0-9]+\.[0-9]+"""))) return null
-        val test = release=="3.0.6" && launcher.parent?.fileName?.toString()=="$release - Test synchro"
+        val test = release=="3.0.9" && launcher.parent?.fileName?.toString()=="$release - Test synchro"
         val root = local.resolve("Programs").resolve("Lounge Desktop").resolve(if(test)"$release - Test synchro" else release)
         if (!root.isAbsolute || launcher != root.resolve("Lounge.exe")) return null
         val tool = root.resolve("app").resolve("Lounge.Maintenance.exe")

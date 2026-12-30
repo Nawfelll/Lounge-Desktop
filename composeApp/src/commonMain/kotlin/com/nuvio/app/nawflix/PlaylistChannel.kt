@@ -3,7 +3,10 @@ package com.nuvio.app.nawflix
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.home.MetaPreview
+import com.nuvio.app.features.watched.WatchedRepository
+import com.nuvio.app.features.watched.normalizeWatchedMarkedAtEpochMs
 import com.nuvio.app.features.watchprogress.WatchProgressClock
+import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -26,14 +29,25 @@ data class ChannelPick(
         get() = if (episode == null) PlaylistDraw.MOVIE_KEY else PlaylistDraw.episodeKey(season, episode)
 }
 
+/** What comes next in the list: its [title], and what to play, or null when its page cannot be read right now. */
+data class LineStep(val title: PlaylistItem, val pick: ChannelPick?)
+
 /**
- * Plays a playlist like a TV channel, one episode after another, until the user leaves. The series is always
- * random. Its episode is random too, or the next one of that series when the channel plays in order.
- * It keeps its own history: the regular watch progress of a series is never touched. In order, it shares with
- * the page of the series the episode that comes next ([SeriesPlaces]).
+ * Plays a playlist like a TV channel, one episode after another, until the user leaves. The title is random, or
+ * the next one of the list with [ChannelMode.LINE]. The episode of a series is random too, or the next one with the
+ * other modes, which share it with the page of the series ([SeriesPlaces]).
+ * At random it keeps its own history: the regular watch progress is never touched. Following the list is regular
+ * watching: what is left halfway resumes, and what is finished counts as seen.
  */
 object PlaylistChannel {
-    private class Session(val playlistId: String, val inOrder: Boolean) {
+    private class Session(val playlistId: String, val mode: ChannelMode) {
+        /** The series go on after their last episode. */
+        val inOrder: Boolean get() = mode != ChannelMode.RANDOM
+        val line: Boolean get() = mode == ChannelMode.LINE
+
+        /** Following the list: why it stops here, to tell the user. */
+        @Volatile var stopReason: String? = null
+
         @Volatile var pick: ChannelPick? = null
         @Volatile var recorded = false
         @Volatile var failures = 0
@@ -68,6 +82,23 @@ object PlaylistChannel {
 
     val active: Boolean get() = session != null
 
+    /** True when the list is followed: this is regular watching, saved and resumed like any other. */
+    val followsList: Boolean get() = session?.line == true
+
+    /** Why the list stopped, for the user. Null when it plays, or at random. */
+    val stopReason: String? get() = session?.stopReason
+
+    /** Replaced by tests. When a film was last seen to its end, by any of its [ids]. */
+    internal var filmSeenAt: (ids: Set<String>) -> Long? = { ids ->
+        val marked = WatchedRepository.uiState.value.items
+            .filter { it.season == null && it.id in ids }
+            .maxOfOrNull { normalizeWatchedMarkedAtEpochMs(it.markedAtEpochMs) }
+        val finished = WatchProgressRepository.uiState.value.entries
+            .filter { !it.isEpisode && it.parentMetaId in ids && it.isEffectivelyCompleted }
+            .maxOfOrNull { it.lastUpdatedEpochMs }
+        listOfNotNull(marked, finished).maxOrNull()
+    }
+
     fun advance(failed: Boolean = false) {
         onAdvance?.invoke(failed)
     }
@@ -81,8 +112,8 @@ object PlaylistChannel {
     }
 
     /** Starts the channel. Null when nothing in the playlist can be played, or when it was stopped meanwhile. */
-    suspend fun start(playlistId: String, inOrder: Boolean = false): ChannelPick? {
-        val started = Session(playlistId, inOrder)
+    suspend fun start(playlistId: String, mode: ChannelMode = ChannelMode.RANDOM): ChannelPick? {
+        val started = Session(playlistId, mode)
         session = started
         return draw(started)
     }
@@ -92,6 +123,11 @@ object PlaylistChannel {
     /** The last pick could not be played. Null once too many in a row failed. */
     suspend fun nextAfterFailure(): ChannelPick? {
         val current = session ?: return null
+        if (current.line) {
+            // Going on would break the order: the user decides.
+            current.stopReason = current.pick?.title?.let(::unplayable)
+            return null
+        }
         current.failures++
         current.pick?.let(current::pass)
         return if (current.failures >= MAX_FAILURES) null else draw(current)
@@ -108,7 +144,8 @@ object PlaylistChannel {
             PlaylistRepository.toggle(current.playlistId, pick.title)
         }
         PlaylistRepository.recordWatched(pick.title.key, pick.episodeKey, WatchProgressClock.nowEpochMs())
-        if (current.inOrder && pick.episode != null) moveOn(pick)
+        if (current.line) putBehind(current.playlistId, pick)
+        else if (current.inOrder && pick.episode != null) moveOn(pick)
     }
 
     /**
@@ -119,9 +156,61 @@ object PlaylistChannel {
         val current = session ?: return
         val pick = current.pick ?: return
         if (current.recorded) return
-        if (pick.discovery) PlaylistExtras.refuse(pick.title.key)
+        if (current.line) {
+            current.recorded = true
+            putBehind(current.playlistId, pick)
+        } else if (pick.discovery) PlaylistExtras.refuse(pick.title.key)
         else if (current.inOrder && pick.episode != null) moveOn(pick)
         else PlaylistRepository.recordWatched(pick.title.key, pick.episodeKey, WatchProgressClock.nowEpochMs())
+    }
+
+    /** The list goes on after [pick]. */
+    private fun putBehind(playlistId: String, pick: ChannelPick) {
+        if (pick.episode != null) moveOn(pick) else PlaylistRepository.pass(playlistId, pick.title.key)
+    }
+
+    private fun unplayable(title: PlaylistItem) =
+        "« ${title.name} » ne démarre pas pour le moment. Réessaie, ou appuie sur Passer dans la playlist."
+
+    /** What the list plays next. Null once it is finished, or empty. */
+    suspend fun upcoming(playlistId: String): LineStep? = withContext(Dispatchers.Default) {
+        PlaylistRepository.ensureLoaded()
+        val run = PlaylistRepository.run(playlistId)
+        for (title in PlaylistRepository.playlists.value.titlesOf(playlistId)) {
+            if (title.key in run.passed) continue
+            if (title.isMovie) {
+                if (PlaylistLine.isFilmDone(title, run, filmSeenAt(setOf(title.id)))) continue
+                val meta = meta(title)
+                return@withContext LineStep(title, meta?.let { ChannelPick(title, it, it.defaultVideoId ?: it.id, null, null, null, null) })
+            }
+            val meta = meta(title) ?: return@withContext LineStep(title, null)
+            val saved = PlaylistRepository.place(SeriesPlaces.titleKey(title.type, meta.id))
+            val place = SeriesPlaces.placeOf(title.type, meta.id, meta.videos, saved = PlaylistLine.placeSince(saved, run.since))
+            // A finished series, or one waiting for its next episode, lets the list go on.
+            val video = PlaylistLine.episodeAfter(meta.videos, title.hiddenSeasons, place?.key) ?: continue
+            return@withContext LineStep(title, ChannelPick(title, meta, video.id, video.season, video.episode, video.title, video.thumbnail))
+        }
+        null
+    }
+
+    /** Leaves out what comes next in the list: the film, the episode, or a title that cannot be read. */
+    fun skip(playlistId: String, step: LineStep) {
+        if (step.pick != null) putBehind(playlistId, step.pick) else PlaylistRepository.pass(playlistId, step.title.key)
+    }
+
+    private suspend fun follow(current: Session): ChannelPick? {
+        // Going on before the end is the choice of the user: the list does not come back to it.
+        current.pick?.takeUnless { current.recorded }?.let { putBehind(current.playlistId, it) }
+        val step = upcoming(current.playlistId)
+        if (session !== current) return null
+        current.recorded = false
+        current.pick = step?.pick
+        current.stopReason = when {
+            step == null -> if (PlaylistRepository.playlists.value.titlesOf(current.playlistId).isEmpty()) null else "Playlist terminée."
+            step.pick == null -> unplayable(step.title)
+            else -> null
+        }
+        return step?.pick
     }
 
     private fun moveOn(pick: ChannelPick) = SeriesPlaces.moveTo(pick.title.type, pick.meta.id, pick.episodeKey)
@@ -137,6 +226,7 @@ object PlaylistChannel {
 
     private suspend fun draw(current: Session): ChannelPick? = withContext(Dispatchers.Default) {
         PlaylistRepository.ensureLoaded()
+        if (current.line) return@withContext follow(current)
         val history = PlaylistRepository.history()
         val now = WatchProgressClock.nowEpochMs()
         val last = current.pick

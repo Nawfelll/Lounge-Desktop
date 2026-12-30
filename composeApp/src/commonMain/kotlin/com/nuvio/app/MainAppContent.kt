@@ -1105,6 +1105,13 @@ internal fun MainAppContent(
         var channelJob by remember { mutableStateOf<Job?>(null) }
 
         fun openChannelPick(pick: ChannelPick) {
+            // Following the list resumes what was left halfway. At random it always starts from the beginning.
+            val halfway = if (!PlaylistChannel.followsList) null else WatchProgressRepository.progressForVideo(
+                videoId = pick.videoId,
+                parentMetaId = pick.meta.id,
+                seasonNumber = pick.season,
+                episodeNumber = pick.episode,
+            )?.takeIf { it.isResumable }
             launchPlaybackWithDownloadPreference(
                 type = pick.meta.type,
                 videoId = pick.videoId,
@@ -1119,24 +1126,25 @@ internal fun MainAppContent(
                 episodeTitle = pick.episodeName,
                 episodeThumbnail = pick.thumbnail,
                 pauseDescription = pick.meta.description,
-                resumePositionMs = null,
-                resumeProgressFraction = null,
+                resumePositionMs = halfway?.lastPositionMs?.takeIf { it > 0L },
+                resumeProgressFraction = halfway?.takeIf { it.lastPositionMs <= 0L }?.progressFraction?.takeIf { it > 0f },
                 manualSelection = false,
-                startFromBeginning = true,
+                startFromBeginning = halfway == null,
             )
         }
 
-        fun startChannel(playlistId: String, inOrder: Boolean) {
+        fun startChannel(playlistId: String, mode: com.nuvio.app.nawflix.ChannelMode) {
             channelJob?.cancel()
             val from = navController.currentRoute
             channelJob = coroutineScope.launch {
-                val pick = PlaylistChannel.start(playlistId, inOrder)
+                val pick = PlaylistChannel.start(playlistId, mode)
                 when {
                     navController.currentRoute != from -> PlaylistChannel.stop()
                     pick != null -> openChannelPick(pick)
                     else -> {
+                        val reason = PlaylistChannel.stopReason
                         PlaylistChannel.stop()
-                        NuvioToastController.show("Rien à lancer dans cette playlist pour le moment")
+                        NuvioToastController.show(reason ?: "Rien à lancer dans cette playlist pour le moment")
                     }
                 }
             }
@@ -1154,8 +1162,9 @@ internal fun MainAppContent(
                 if (pick != null) {
                     openChannelPick(pick)
                 } else {
+                    val reason = PlaylistChannel.stopReason
                     PlaylistChannel.stop()
-                    NuvioToastController.show("La playlist s'arrête : aucune source ne répond")
+                    NuvioToastController.show(reason ?: "La playlist s'arrête : aucune source ne répond")
                 }
             }
         }

@@ -10,6 +10,8 @@ data class Playlist(
     val items: List<PlaylistItem> = emptyList(),
     /** Discovery: now and then the channel plays a title the playlist does not hold yet. */
     val discovery: Boolean = false,
+    /** Made from a saga: it only plays in the order of the list. Versions up to 3.0.8 may send back null. */
+    val ordered: Boolean? = null,
 )
 
 /** A film or a series, or a link to another playlist when [type] is [PLAYLIST_TYPE]. */

@@ -56,42 +56,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.NuvioToastController
-import com.nuvio.app.features.library.LibraryItem
-import com.nuvio.app.features.library.LibraryRepository
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
-/** Saves the films of a saga, and makes the playlist that plays them one after the other. */
-private suspend fun addSaga(saga: Saga, order: SagaOrder) {
-    LibraryRepository.ensureLoaded()
-    // The library shows the last added first: added backwards, the first film leads.
-    for (film in order.films.asReversed()) {
-        LibraryRepository.save(
-            LibraryItem(
-                id = film.id,
-                type = film.type,
-                name = film.name,
-                poster = film.poster,
-                releaseInfo = film.year,
-                savedAtEpochMs = 0L,
-            ),
-        )
-        delay(3)
-    }
-    val name = saga.playlistName(order)
-    PlaylistRepository.ensureLoaded()
-    if (PlaylistRepository.playlists.value.none { it.name == name }) {
-        val id = PlaylistRepository.create(name)
-        order.films.forEach {
-            PlaylistRepository.toggle(id, PlaylistItem(it.id, it.type, it.name, poster = it.poster))
-        }
-    }
-    NuvioToastController.show("Saga ajoutée à ta bibliothèque, et en playlist dans l'ordre.")
+/** Makes the playlist that plays a saga in the chosen order. The library is left alone. */
+private fun addSaga(saga: Saga, order: SagaOrder) {
+    PlaylistRepository.createOrdered(
+        saga.playlistName(order),
+        order.films.map { PlaylistItem(it.id, it.type, it.name, poster = it.poster) },
+    )
+    NuvioToastController.show("Saga ajoutée dans Playlists, dans l'ordre choisi.")
 }
 
 /**
@@ -103,7 +79,6 @@ fun rememberSagaOpener(metaId: String, imdbId: String? = null, onOpen: ((MetaPre
     // Some catalogues name films their own way: the IMDb number is then given apart.
     val here = remember(metaId, imdbId) { listOfNotNull(metaId, imdbId).firstOrNull { Sagas.of(it) != null } }
     val saga = Sagas.of(here) ?: return null
-    val scope = rememberCoroutineScope()
     var open by remember(metaId) { mutableStateOf(false) }
     val opener = { open = true }
     if (!open) return opener
@@ -114,8 +89,7 @@ fun rememberSagaOpener(metaId: String, imdbId: String? = null, onOpen: ((MetaPre
             onClose = { open = false },
             onAdd = { order ->
                 open = false
-                // The window closes, the button stays: the work goes on with it.
-                scope.launch { addSaga(saga, order) }
+                addSaga(saga, order)
             },
             onOpen = onOpen?.let { openFilm ->
                 { film ->
@@ -183,7 +157,7 @@ internal fun SagaWindow(saga: Saga, here: String?, onClose: () -> Unit, onAdd: (
                 }
             }
             SagaPosters(order, here, seen, Modifier.weight(1f, fill = false), onOpen)
-            NawflixButton("Ajouter à ma bibliothèque", { onAdd(order) }, icon = Icons.Rounded.Add, primary = true)
+            NawflixButton("Ajouter aux playlists", { onAdd(order) }, icon = Icons.Rounded.Add, primary = true)
         }
     }
 }
@@ -320,7 +294,7 @@ internal fun SagaPosters(
 }
 
 @Composable
-private fun SagaMark(content: @Composable () -> Unit) = Box(
+internal fun SagaMark(content: @Composable () -> Unit) = Box(
     Modifier
         .height(24.dp)
         .widthIn(min = 24.dp)

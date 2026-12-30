@@ -28,10 +28,16 @@ object PlaylistRepository {
     /** Where each series stands, by title. */
     val places: StateFlow<Map<String, SeriesPlace>> = _places.asStateFlow()
 
+    private val _runs = MutableStateFlow<Map<String, PlaylistRun>>(emptyMap())
+
+    /** Where each playlist stands, by playlist. */
+    val runs: StateFlow<Map<String, PlaylistRun>> = _runs.asStateFlow()
+
     internal fun invalidateProfile() {
         profileId=null
         _playlists.value=emptyList()
         _places.value=emptyMap()
+        _runs.value=emptyMap()
     }
 
     /** Reads the playlists of the active profile. Cheap when nothing changed. */
@@ -41,6 +47,8 @@ object PlaylistRepository {
         profileId = active
         _playlists.value = read(Nawflix.platform.load(playlistsKey(active)))
         _places.value = readPlaces(Nawflix.platform.load(orderKey(active)))
+        _runs.value = Nawflix.platform.load(runsKey(active))
+            ?.let { runCatching { json.decodeFromString<Map<String, PlaylistRun>>(it) }.getOrNull() }.orEmpty()
     }
 
     /** What was watched to the end from a playlist, by title, oldest first. */
@@ -74,6 +82,26 @@ object PlaylistRepository {
         )
     }
 
+    fun run(id: String): PlaylistRun {
+        ensureLoaded()
+        return _runs.value[id] ?: PlaylistRun()
+    }
+
+    /** The title [itemKey] is behind: watched, or passed by the user. */
+    fun pass(id: String, itemKey: String) = saveRun(id, run(id).let { it.copy(passed = it.passed + itemKey) })
+
+    /** The playlist plays again from its first title. */
+    fun startOver(id: String, now: Long) = saveRun(id, PlaylistRun(since = now))
+
+    private fun saveRun(id: String, run: PlaylistRun) {
+        ensureLoaded()
+        // The runs of deleted playlists go with them.
+        val known = _playlists.value.map { it.id }.toSet()
+        val updated = _runs.value.filterKeys { it in known } + (id to run)
+        _runs.value = updated
+        Nawflix.platform.save(runsKey(ProfileRepository.activeProfileId), json.encodeToString(updated))
+    }
+
     /** Version 2.0.0 wrote no date. */
     private fun readPlaces(payload: String?): Map<String, SeriesPlace> =
         payload?.let { runCatching { json.decodeFromString<Map<String, String>>(it) }.getOrNull() }.orEmpty()
@@ -93,6 +121,27 @@ object PlaylistRepository {
         val id = Uuid.random().toString()
         edit { it + Playlist(id, name.trim(), listOfNotNull(firstItem)) }
         return id
+    }
+
+    /** Makes the playlist [name] that plays [items] in this very order. One made earlier under that name is kept. */
+    fun createOrdered(name: String, items: List<PlaylistItem>) {
+        ensureLoaded()
+        val known = _playlists.value.firstOrNull { it.name == name.trim() }
+        val id = known?.id ?: create(name)
+        edit { all ->
+            all.map {
+                when {
+                    it.id != id -> it
+                    known == null -> it.copy(items = items.distinctBy { item -> item.key }, ordered = true)
+                    else -> it.copy(ordered = true)
+                }
+            }
+        }
+    }
+
+    /** Moves a title [by] places in the list. */
+    fun move(id: String, itemKey: String, by: Int) = edit { all ->
+        all.map { if (it.id == id) it.moved(itemKey, by) else it }
     }
 
     fun setDiscovery(id: String, on: Boolean) = edit { all ->
@@ -147,4 +196,5 @@ object PlaylistRepository {
     private fun playlistsKey(profile: Int) = "playlists_$profile"
     private fun historyKey(profile: Int) = "watched_$profile"
     private fun orderKey(profile: Int) = "order_$profile"
+    private fun runsKey(profile: Int) = "line_$profile"
 }

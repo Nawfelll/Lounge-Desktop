@@ -88,6 +88,9 @@ internal class PlayerScreenRuntime(
     /** A playlist plays like a TV channel. Fixed for the life of the player: the next pick opens another one. */
     val onChannel: Boolean = PlaylistChannel.isShowing(args.parentMetaId, args.seasonNumber, args.episodeNumber)
 
+    /** At random a channel leaves no trace. Following the list of a playlist is regular watching. */
+    val leavesNoTrace: Boolean = onChannel && !PlaylistChannel.followsList
+
     val title: String get() = args.title
     val profileId: Int get() = args.profileId
     val sourceUrl: String get() = args.sourceUrl

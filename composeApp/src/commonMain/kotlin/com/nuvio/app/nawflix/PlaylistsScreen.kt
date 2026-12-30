@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -35,7 +36,9 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +65,7 @@ import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.themePalette
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.components.homeSectionHorizontalPaddingForWidth
+import com.nuvio.app.features.watchprogress.WatchProgressClock
 
 private val CardShape = RoundedCornerShape(14.dp)
 
@@ -69,7 +73,7 @@ private val CardShape = RoundedCornerShape(14.dp)
 @Composable
 internal fun PlaylistsScreen(
     topPadding: Dp,
-    onPlay: (id: String, inOrder: Boolean) -> Unit,
+    onPlay: (id: String, mode: ChannelMode) -> Unit,
     onTitleClick: ((MetaPreview) -> Unit)?,
 ) {
     val playlists by remember {
@@ -89,7 +93,7 @@ internal fun PlaylistsScreen(
         val padding = PaddingValues(start = side, end = side, top = topPadding,
             bottom = 48.dp + if (com.nuvio.app.isDesktop) 0.dp else com.nuvio.app.core.ui.LocalNuvioBottomNavigationOverlayPadding.current)
         if (open == null) {
-            Overview(playlists, padding, { openId = it }, { onPlay(it, false) }, { creating = true })
+            Overview(playlists, padding, { openId = it }, { onPlay(it, ChannelMode.LINE) }, { creating = true })
         } else {
             Detail(open, playlists, padding, { openId = null }, { openId = it }, onPlay, onTitleClick)
         }
@@ -125,7 +129,7 @@ private fun Overview(
                     val status by PlaylistRepository.cloudStatus.collectAsStateWithLifecycle()
                     if(status.isNotBlank())Text(status,color=Muted,fontSize=14.sp)
                     Text(
-                        "Lance une playlist : les épisodes s'enchaînent tout seuls, comme à la télé.",
+                        "Lance une playlist : elle suit ton ordre et reprend là où tu en es.",
                         color = Muted,
                         fontSize = 14.sp,
                     )
@@ -216,7 +220,7 @@ private fun Detail(
     padding: PaddingValues,
     onBack: () -> Unit,
     onOpen: (String) -> Unit,
-    onPlay: (id: String, inOrder: Boolean) -> Unit,
+    onPlay: (id: String, mode: ChannelMode) -> Unit,
     onTitleClick: ((MetaPreview) -> Unit)?,
 ) {
     var adding by remember { mutableStateOf(false) }
@@ -225,6 +229,17 @@ private fun Detail(
     var choosingSeasons by remember { mutableStateOf(false) }
     val series = playlist.items.filter { !it.isPlaylist && !it.isMovie }
     val playable = remember(playlists, playlist.id) { playlists.titlesOf(playlist.id).isNotEmpty() }
+    val runs by PlaylistRepository.runs.collectAsStateWithLifecycle()
+    val places by PlaylistRepository.places.collectAsStateWithLifecycle()
+    var step by remember(playlist.id) { mutableStateOf<LineStep?>(null) }
+    // Reading the pages of the series takes a moment: until then nothing is said about where the list stands.
+    var stepKnown by remember(playlist.id) { mutableStateOf(false) }
+    LaunchedEffect(playlists, playlist.id, runs[playlist.id], places) {
+        step = PlaylistChannel.upcoming(playlist.id)
+        stepKnown = true
+    }
+    val finished = playable && stepKnown && step == null
+    val begun = step?.title?.key.let { it != null && it != playlists.titlesOf(playlist.id).firstOrNull()?.key }
     var extras by remember(playlist.id) { mutableStateOf(emptyList<MetaPreview>()) }
     // Loaded when the playlist opens: adding or refusing a title only removes its card.
     LaunchedEffect(playlist.id, playable) { extras = if (playable) PlaylistExtras.suggest(playlist.id) else emptyList() }
@@ -247,27 +262,56 @@ private fun Detail(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Text(titleCount(playlist), color = Muted, fontSize = 14.sp)
+                        Text(
+                            listOfNotNull(titleCount(playlist), if (finished) "Terminée" else step?.label()?.let { "À suivre : $it" }).joinToString("  ·  "),
+                            color = Muted,
+                            fontSize = 14.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    NawflixButton(
-                        "Lancer au hasard",
-                        { onPlay(playlist.id, false) },
-                        icon = Icons.Rounded.Shuffle,
-                        primary = true,
-                        enabled = playable,
-                    )
-                    NawflixButton(
-                        "Lancer dans l'ordre",
-                        { onPlay(playlist.id, true) },
-                        icon = Icons.Rounded.PlayArrow,
-                        enabled = playable,
-                    )
+                    if (!finished) {
+                        NawflixButton(
+                            "Lancer",
+                            { onPlay(playlist.id, ChannelMode.LINE) },
+                            icon = Icons.Rounded.PlayArrow,
+                            primary = true,
+                            enabled = playable,
+                        )
+                        step?.let { next ->
+                            NawflixButton("Passer", { PlaylistChannel.skip(playlist.id, next) }, icon = Icons.Rounded.SkipNext)
+                        }
+                    }
+                    if (finished || begun) {
+                        NawflixButton(
+                            "Recommencer",
+                            { PlaylistRepository.startOver(playlist.id, WatchProgressClock.nowEpochMs()) },
+                            icon = Icons.Rounded.Replay,
+                            primary = finished,
+                        )
+                    }
+                    if (playlist.ordered != true) {
+                        NawflixButton(
+                            "Lancer au hasard",
+                            { onPlay(playlist.id, ChannelMode.RANDOM) },
+                            icon = Icons.Rounded.Shuffle,
+                            enabled = playable,
+                        )
+                        if (series.isNotEmpty() && playlist.items.size > 1) {
+                            NawflixButton(
+                                "Alterner les séries",
+                                { onPlay(playlist.id, ChannelMode.MIXED) },
+                                icon = Icons.Rounded.Shuffle,
+                                enabled = playable,
+                            )
+                        }
+                    }
                     if (series.isNotEmpty()) {
                         NawflixButton("Changer les saisons", { choosingSeasons = true }, icon = Icons.Rounded.Checklist)
                     }
-                    NawflixButton(
+                    if (playlist.ordered != true) NawflixButton(
                         if (playlist.discovery) "Découverte : oui" else "Découverte : non",
                         { PlaylistRepository.setDiscovery(playlist.id, !playlist.discovery) },
                         icon = Icons.Rounded.AutoAwesome,
@@ -286,6 +330,9 @@ private fun Detail(
                     else onTitleClick?.invoke(MetaPreview(item.id, item.type, item.name, poster = item.poster, banner = item.background))
                 },
                 onRemove = { PlaylistRepository.toggle(playlist.id, item) },
+                rank = playlist.items.indexOf(item) + 1,
+                last = playlist.items.size,
+                onMove = { by -> PlaylistRepository.move(playlist.id, item.key, by) },
             )
         }
         if (extras.isNotEmpty()) {
@@ -337,7 +384,16 @@ private fun Detail(
 }
 
 @Composable
-private fun TitleCard(item: PlaylistItem, onOpen: () -> Unit, onRemove: () -> Unit, onAdd: (() -> Unit)? = null) {
+private fun TitleCard(
+    item: PlaylistItem,
+    onOpen: () -> Unit,
+    onRemove: () -> Unit,
+    onAdd: (() -> Unit)? = null,
+    /** Its number in the list, and the number of titles. */
+    rank: Int = 0,
+    last: Int = 0,
+    onMove: ((Int) -> Unit)? = null,
+) {
     val palette = MaterialTheme.themePalette
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
@@ -370,6 +426,27 @@ private fun TitleCard(item: PlaylistItem, onOpen: () -> Unit, onRemove: () -> Un
                     onClick = onRemove,
                 )
             }
+            if (rank > 0) {
+                Box(Modifier.padding(7.dp)) {
+                    SagaMark { Text("$rank", color = Color.White, fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold) }
+                }
+            }
+            if ((hovered || !com.nuvio.app.isDesktop) && onMove != null) {
+                if (rank > 1) RoundIcon(
+                    Icons.AutoMirrored.Rounded.ArrowBack,
+                    "Mettre ${item.name} avant",
+                    Modifier.align(Alignment.BottomStart).padding(8.dp),
+                    size = 32.dp,
+                    onClick = { onMove(-1) },
+                )
+                if (rank < last) RoundIcon(
+                    Icons.AutoMirrored.Rounded.ArrowForward,
+                    "Mettre ${item.name} après",
+                    Modifier.align(Alignment.BottomEnd).padding(8.dp),
+                    size = 32.dp,
+                    onClick = { onMove(1) },
+                )
+            }
             if (onAdd != null) {
                 RoundIcon(
                     Icons.Rounded.Add,
@@ -390,6 +467,10 @@ private fun TitleCard(item: PlaylistItem, onOpen: () -> Unit, onRemove: () -> Un
         )
     }
 }
+
+/** "Alien", or "Les Simpson, S2 E5". */
+private fun LineStep.label(): String =
+    pick?.episode?.let { "${title.name}, S${pick.season} E$it" } ?: title.name
 
 @Composable
 private fun RoundIcon(

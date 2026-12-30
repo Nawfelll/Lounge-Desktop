@@ -539,7 +539,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
             skipPromptEndMs = nativeSkipAction?.targetMs?.coerceAtLeast(0L) ?: 0L,
             skipPromptDismissed = skipIntervalDismissed,
             nextEpisodeVisible = nextEpisodeForControls != null && !playerControlsLocked,
-            nextEpisodeHeaderLabel = if (onChannel) stringResource(Res.string.playlist_other_episode) else stringResource(Res.string.player_next_episode),
+            nextEpisodeHeaderLabel = if (onChannel && !leavesNoTrace) "Suite de la playlist" else if (onChannel) stringResource(Res.string.playlist_other_episode) else stringResource(Res.string.player_next_episode),
             nextEpisodeTitle = nextEpisodeForControls?.let {
                 stringResource(
                     Res.string.compose_player_episode_title_format,
