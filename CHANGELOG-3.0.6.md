@@ -21,3 +21,14 @@ Depuis la 3.0.4, la mise à jour se fait toute seule. Depuis une version plus an
 - **Supprimer mon profil Lounge** efface maintenant aussi la copie chiffrée gardée sur le serveur.
 - La suppression est aussi possible [depuis le site](https://nawflix-duo.awflix--uo.workers.dev/compte).
 - La page **Confidentialité** est celle de Lounge et dit simplement ce qui est gardé.
+
+## Lounge sur ton téléphone Android
+
+**[Télécharger Lounge 3.0.6 pour téléphone Android](https://github.com/Nawfelll/Lounge-Desktop/releases/download/v3.0.6/Lounge-3.0.6-Android-Telephone.apk)** · Première version
+
+- Connecte-toi avec le même compte **Google** que sur ton PC pour retrouver ton profil.
+- Les onglets **Lounge** et **Playlists** sont là : amis, groupes, soirées, historique et Lounge Together.
+- Le menu du lecteur s’affiche dès le premier appui. Un double appui sur les côtés avance ou recule.
+- Tu peux noter un film pendant le générique et importer ton export Letterboxd.
+
+Ouvre le fichier sur le téléphone et autorise l’installation si Android le demande. Il faut un téléphone 64 bits (arm64). L’application a été essayée sur un Pixel 10a seulement. Quand une nouvelle version sort, un bandeau **Mettre à jour** apparaît en haut : appuie dessus, puis confirme l’installation. Pour la télé, prends la [version Android TV](https://github.com/Nawfelll/Lounge-TV/releases/latest).

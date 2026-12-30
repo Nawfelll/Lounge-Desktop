@@ -44,6 +44,11 @@ val releaseAppVersionName = providers.gradleProperty("nuvio.app.versionName").or
 val releaseAppVersionCode = readXcconfigValue(appVersionConfigFile, "CURRENT_PROJECT_VERSION")
     ?.toIntOrNull()
     ?: error("CURRENT_PROJECT_VERSION is missing or invalid in ${appVersionConfigFile.path}")
+// Lounge has one version for the PC, the TV and the phone. 3.0.6 is build 30006.
+val loungeVersionName = Properties().apply {
+    rootProject.file("composeApp/Configuration/DesktopVersion.properties").inputStream().use(::load)
+}.getProperty("VERSION_NAME") ?: error("VERSION_NAME is missing from DesktopVersion.properties")
+val loungeVersionCode = loungeVersionName.split('.').map(String::toInt).let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
 val requestedTaskNames = gradle.startParameter.taskNames.map { it.substringAfterLast(':') }
 val buildsReleaseApks = requestedTaskNames.any {
     it.startsWith("assemble", ignoreCase = true) && it.endsWith("Release", ignoreCase = true)
@@ -66,11 +71,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.nuvio.app"
+        applicationId = "fr.nawfel.lounge"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = releaseAppVersionCode
-        versionName = releaseAppVersionName
+        versionCode = loungeVersionCode
+        versionName = loungeVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -115,7 +120,7 @@ android {
         abi {
             isEnable = buildsReleaseApks
             reset()
-            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            include("arm64-v8a")
             isUniversalApk = false
         }
     }
@@ -131,10 +136,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "../composeApp/proguard-rules.pro",
             )
-            signingConfig = signingConfigs.getByName("release")
-            ndk {
-                debugSymbolLevel = "FULL"
-            }
+            signingConfig = signingConfigs.getByName(
+                if (providers.environmentVariable("CI_USE_DEBUG_SIGNING").orNull == "true") "debug" else "release",
+            )
         }
     }
 

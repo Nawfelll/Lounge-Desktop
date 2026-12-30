@@ -324,7 +324,7 @@ internal fun AppTabHost(
             AppScreenTab.Friend -> com.nuvio.app.nawflix.Nawflix.platform.FriendPage(actions.friendWatch,actions.friendSettings,actions.friendHome)
             AppScreenTab.Playlists -> {
                 PlaylistsScreen(
-                    topPadding = state.topChromePadding ?: 24.dp,
+                    topPadding = state.topChromePadding ?: (24.dp + if (com.nuvio.app.isDesktop) 0.dp else androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()),
                     onPlay = actions.onPlaylistPlay,
                     onTitleClick = actions.onPosterClick,
                 )

@@ -20,19 +20,39 @@ internal fun Modifier.playerSurfaceTapGestures(
     activateHoldToSpeedState: State<() -> Unit>,
     deactivateHoldToSpeedState: State<() -> Unit>,
     revealLockedOverlayState: State<() -> Unit>,
+    onImmediateTap: State<(Offset) -> Boolean>? = null,
+    undoImmediateTap: State<() -> Unit>? = null,
 ): Modifier =
     pointerInput(layoutSize, playbackGesturesEnabled) {
+        // A tap is only known to be single once the double-tap delay has passed. The controls do not
+        // wait for it: they answer when the finger lifts, and a second tap takes that answer back.
+        var answered = false
+        var longPressed = false
         detectTapGestures(
-            onPress = {
-                tryAwaitRelease()
+            onPress = { offset ->
+                val first = !answered
+                longPressed = false
+                val released = tryAwaitRelease()
                 deactivateHoldToSpeedState.value()
+                if (playbackGesturesEnabled && first && released && !longPressed && onImmediateTap != null) {
+                    answered = onImmediateTap.value(offset)
+                }
             },
-            onTap = { offset -> onSurfaceTap.value(offset) },
+            onTap = { offset ->
+                if (answered) answered = false else onSurfaceTap.value(offset)
+            },
             onDoubleTap = if (playbackGesturesEnabled) {
-                { offset -> onSurfaceDoubleTap.value(offset) }
+                { offset ->
+                    if (answered) {
+                        answered = false
+                        undoImmediateTap?.value?.invoke()
+                    }
+                    onSurfaceDoubleTap.value(offset)
+                }
             } else null,
             onLongPress = if (playbackGesturesEnabled) {
                 {
+                    longPressed = true
                     if (playerControlsLockedState.value) {
                         revealLockedOverlayState.value()
                     } else {

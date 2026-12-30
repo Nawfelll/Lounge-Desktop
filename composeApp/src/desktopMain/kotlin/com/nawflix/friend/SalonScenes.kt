@@ -25,15 +25,7 @@ internal fun MarqueeTitle(title:String,imdb:String,small:Boolean){
     val logo by produceState<ImageBitmap?>(null,imdb){
         value=null
         if(posterUrl(imdb)!=null)value=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
-            filmLogo(imdb)?.let{image->
-                var l=image.width;var top=image.height;var r=0;var bottom=0
-                for(y in 0 until image.height)for(x in 0 until image.width){
-                    if((image.getRGB(x,y) ushr 24)>55){
-                        l=min(l,x);r=max(r,x);top=min(top,y);bottom=max(bottom,y)
-                    }
-                }
-                if(r<=l || bottom<=top)null else image.getSubimage(l,top,r-l+1,bottom-top+1).toComposeImageBitmap()
-            }
+            filmLogo(imdb)?.let(::logoBitmap)
         }
     }
     val art=logo

@@ -6,24 +6,24 @@ actual object AppUpdaterPlatform {
     actual val isSupported: Boolean = true
     actual val isDebugBuild: Boolean
         get() = AndroidAppUpdaterPlatform.isDebugBuild()
-    actual val hasSingleUpdateChannel: Boolean = false
+    actual val hasSingleUpdateChannel: Boolean = true
 
     actual val releaseSource: AppUpdateReleaseSource = AppUpdateReleaseSource(
-        owner = "NuvioMedia",
-        repo = "NuvioMobile",
-        channelBranch = "cmp-rewrite",
-        userAgent = "NuvioMobile",
+        owner = "Nawfelll",
+        repo = "Lounge-Desktop",
+        channelBranch = null,
+        userAgent = "LoungePhone",
     )
 
-    actual val assetSelector: AppUpdateAssetSelector
-        get() = AppUpdateAssetSelector(
-            fileExtensions = listOf(".apk"),
-            contentTypes = listOf("application/vnd.android.package-archive"),
-            preferredNameFragments = AndroidAppUpdaterPlatform.getSupportedAbis(),
-            fallbackNameFragments = listOf("universal", "all"),
-        )
+    // The releases of Lounge-Desktop hold the PC installer too: only the file made for phones counts, never another APK.
+    actual val assetSelector: AppUpdateAssetSelector = AppUpdateAssetSelector(
+        fileExtensions = listOf("-Android-Telephone.apk"),
+        contentTypes = emptyList(),
+        preferredNameFragments = emptyList(),
+        fallbackNameFragments = emptyList(),
+    )
 
-    actual val currentVersionName: String = AppVersionConfig.VERSION_NAME
+    actual val currentVersionName: String = AppVersionConfig.DESKTOP_VERSION_NAME
 
     actual fun getSupportedAbis(): List<String> = AndroidAppUpdaterPlatform.getSupportedAbis()
 

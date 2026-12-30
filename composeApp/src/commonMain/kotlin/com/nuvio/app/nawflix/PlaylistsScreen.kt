@@ -86,7 +86,8 @@ internal fun PlaylistsScreen(
 
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.themePalette.background)) {
         val side = homeSectionHorizontalPaddingForWidth(maxWidth.value)
-        val padding = PaddingValues(start = side, end = side, top = topPadding, bottom = 48.dp)
+        val padding = PaddingValues(start = side, end = side, top = topPadding,
+            bottom = 48.dp + if (com.nuvio.app.isDesktop) 0.dp else com.nuvio.app.core.ui.LocalNuvioBottomNavigationOverlayPadding.current)
         if (open == null) {
             Overview(playlists, padding, { openId = it }, { onPlay(it, false) }, { creating = true })
         } else {
@@ -188,7 +189,7 @@ private fun PlaylistCard(playlist: Playlist, titles: List<PlaylistItem>, onOpen:
                     tint = Muted,
                     modifier = Modifier.align(Alignment.Center).size(44.dp),
                 )
-            } else if (hovered) {
+            } else if (hovered || !com.nuvio.app.isDesktop) {
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .45f)))
                 RoundIcon(Icons.Rounded.PlayArrow, "Lancer ${playlist.name}", Modifier.align(Alignment.Center), size = 58.dp) {
                     onPlay(playlist.id)
@@ -359,7 +360,7 @@ private fun TitleCard(item: PlaylistItem, onOpen: () -> Unit, onRemove: () -> Un
             } else {
                 AsyncImage(item.poster ?: item.background, item.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
-            if (hovered) {
+            if (hovered || !com.nuvio.app.isDesktop) {
                 RoundIcon(
                     Icons.Rounded.Close,
                     "Retirer ${item.name}",

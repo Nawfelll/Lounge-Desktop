@@ -51,8 +51,7 @@ internal fun FriendPage(repo:PartyRepository,identity:()->String?,load:(String)-
         return
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF0D0D11))
-        .padding(start=if(tv)80.dp else 26.dp,end=if(tv)32.dp else 38.dp,
-                 top=if(tv)14.dp else 23.dp,bottom=8.dp),contentAlignment=Alignment.TopCenter) {
+        .padding(friendPagePadding(tv)),contentAlignment=Alignment.TopCenter) {
         val small=maxWidth<770.dp
         CompositionLocalProvider(LocalSmall provides small,LocalTv provides tv) {
             Column(Modifier.widthIn(max=1110.dp).fillMaxSize(),verticalArrangement=Arrangement.spacedBy(if(tv)8.dp else 16.dp)){

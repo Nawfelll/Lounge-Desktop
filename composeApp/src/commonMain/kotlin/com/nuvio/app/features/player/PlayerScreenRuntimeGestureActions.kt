@@ -2,6 +2,7 @@ package com.nuvio.app.features.player
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -18,6 +19,8 @@ import kotlin.time.TimeSource
 
 internal data class PlayerSurfaceGestureCallbacks(
     val onSurfaceTap: State<(Offset) -> Unit>,
+    val onImmediateTap: State<(Offset) -> Boolean>,
+    val undoImmediateTap: State<() -> Unit>,
     val onSurfaceDoubleTap: State<(Offset) -> Unit>,
     val activateHoldToSpeed: State<() -> Unit>,
     val deactivateHoldToSpeed: State<() -> Unit>,
@@ -433,6 +436,20 @@ internal fun PlayerScreenRuntime.rememberSurfaceGestureCallbacks(): PlayerSurfac
             controlsVisible = !controlsVisible
         }
     }
+    val controlsBeforeTap = remember { booleanArrayOf(false) }
+    val onImmediateTap = rememberUpdatedState { offset: Offset ->
+        // Near the top and bottom the controls would appear right under a second tap: wait there, as before.
+        // The same goes while taps are adding up to a longer seek, where the controls would only flicker.
+        val clearOfBars = offset.y > layoutSize.height * .25f && offset.y < layoutSize.height * .75f
+        if (playerControlsLocked || accumulatedSeekState != null || !clearOfBars) {
+            false
+        } else {
+            controlsBeforeTap[0] = controlsVisible
+            onSurfaceTap.value(offset)
+            true
+        }
+    }
+    val undoImmediateTap = rememberUpdatedState { controlsVisible = controlsBeforeTap[0] }
     val onSurfaceDoubleTap = rememberUpdatedState { offset: Offset ->
         if (playerControlsLocked) {
             revealLockedOverlay()
@@ -454,6 +471,8 @@ internal fun PlayerScreenRuntime.rememberSurfaceGestureCallbacks(): PlayerSurfac
     }
     return PlayerSurfaceGestureCallbacks(
         onSurfaceTap = onSurfaceTap,
+        onImmediateTap = onImmediateTap,
+        undoImmediateTap = undoImmediateTap,
         onSurfaceDoubleTap = onSurfaceDoubleTap,
         activateHoldToSpeed = rememberUpdatedState(::activateHoldToSpeed),
         deactivateHoldToSpeed = rememberUpdatedState(::deactivateHoldToSpeed),

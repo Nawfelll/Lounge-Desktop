@@ -20,6 +20,12 @@ Les deux anciens EXE 3.0.0 restent retirés après une alerte Defender sur le pr
 
 Si tu as déjà exécuté un de ces fichiers, lance une [analyse complète avec Sécurité Windows](https://support.microsoft.com/fr-fr/windows/security/threat-malware-protection/virus-and-threat-protection-in-the-windows-security-app) et consulte [l’historique de protection](https://support.microsoft.com/fr-fr/windows/security/windows-security/protection-history-in-the-windows-security-app).
 
+## Sur téléphone Android
+
+**[Télécharger Lounge 3.0.6 pour téléphone Android · APK](https://github.com/Nawfelll/Lounge-Desktop/releases/download/v3.0.6/Lounge-3.0.6-Android-Telephone.apk)** · [Ce qu’il contient](CHANGELOG-3.0.6.md#lounge-sur-ton-téléphone-android)
+
+Connecte-toi avec le même compte Google que sur ton PC. Il faut un téléphone 64 bits (arm64).
+
 ## Dans le salon
 
 | Le film de ce soir | Le tirage au sort |

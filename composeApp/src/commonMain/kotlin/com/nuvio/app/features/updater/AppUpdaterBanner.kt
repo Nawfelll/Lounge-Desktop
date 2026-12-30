@@ -7,6 +7,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,7 +51,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.app.isDesktop
 import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.core.ui.AppTheme
 import com.nuvio.app.core.ui.DialogButton
@@ -95,6 +98,12 @@ fun AppUpdaterHost(
 
     LaunchedEffect(controller) {
         controller.ensureAutoCheckStarted()
+    }
+    if (!isDesktop) {
+        LifecycleResumeEffect(controller) {
+            controller.onReturn()
+            onPauseOrDispose { }
+        }
     }
     LaunchedEffect(state.update?.tag) {
         showReleaseNotes = false
@@ -205,6 +214,8 @@ private fun AppUpdateBanner(
         state.downloadedUpdatePath != null -> stringResource(Res.string.updates_message_ready)
         else -> stringResource(Res.string.updates_title_available)
     }
+    val canAct = !state.isDownloading && !debugTestComplete && (!windows || state.errorMessage != null)
+    val act = if (state.downloadedUpdatePath != null) onInstall else onDownload
     val updateLabel = listOfNotNull(
         update.tag,
         update.assetSizeBytes?.let(::formatFileSize),
@@ -228,6 +239,8 @@ private fun AppUpdateBanner(
                     size = Size(width = size.width, height = 1.dp.toPx()),
                 )
             }
+            // On a phone the whole banner is the button.
+            .clickable(enabled = !isDesktop && canAct, onClick = act)
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
         Row(
@@ -293,9 +306,9 @@ private fun AppUpdateBanner(
                 ) { Text("Redémarrer") }
             }
 
-            if (!state.isDownloading && !debugTestComplete && (!windows || state.errorMessage != null)) {
+            if (canAct) {
                 Button(
-                    onClick = if (state.downloadedUpdatePath != null) onInstall else onDownload,
+                    onClick = act,
                     enabled = state.downloadedUpdatePath != null || state.isUpdateAvailable,
                     modifier = Modifier.heightIn(min = 40.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),

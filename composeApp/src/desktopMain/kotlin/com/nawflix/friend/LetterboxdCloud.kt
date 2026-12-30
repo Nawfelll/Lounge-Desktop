@@ -22,7 +22,7 @@ private suspend fun syncImport(account:String,client:FriendClient,valid:()->Bool
     val write=platform.load(key+"_pending")=="1"
     val raw=if(write)platform.load(key)?:return else null
     if(raw!=null&&(raw.toByteArray().size>=949950||LetterboxdImport.read(key).values.sumOf{it.size}>30000)){
-        LetterboxdImport.message("Import conservé sur ce PC. Trop de données pour la synchronisation.")
+        LetterboxdImport.message("Import conservé sur cet appareil. Trop de données pour la synchronisation.")
         return
     }
     val result=client.call("f-letterboxd"){

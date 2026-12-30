@@ -32,6 +32,9 @@ class PlayerSurfaceGesturesTest {
 
     private val playbackReady = mutableStateOf(false)
     private val controlsLocked = mutableStateOf(false)
+    private val answersAtOnce = mutableStateOf(false)
+    private var immediateTaps = 0
+    private var undoneTaps = 0
     private var taps = 0
     private var doubleTaps = 0
     private var speedBoosts = 0
@@ -67,6 +70,10 @@ class PlayerSurfaceGesturesTest {
                         activateHoldToSpeedState = rememberUpdatedState { speedBoosts++ },
                         deactivateHoldToSpeedState = noop,
                         revealLockedOverlayState = noop,
+                        onImmediateTap = rememberUpdatedState { _: Offset ->
+                            answersAtOnce.value.also { if (it) immediateTaps++ }
+                        },
+                        undoImmediateTap = rememberUpdatedState { undoneTaps++; Unit },
                     )
                     .playerSurfaceDragGestures(
                         gestureController = gestureController,
@@ -173,5 +180,54 @@ class PlayerSurfaceGesturesTest {
         }
         surface.performTouchInput { up() }
         compose.runOnIdle { assertEquals(0, seekCommits) }
+    }
+
+    @Test
+    fun singleTapAnswersBeforeTheDoubleTapDelayAndOnlyOnce() {
+        playbackReady.value = true
+        answersAtOnce.value = true
+        setContent()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("surface").performTouchInput { click(center) }
+        compose.mainClock.advanceTimeBy(50)
+        assertEquals(1, immediateTaps)
+        compose.mainClock.advanceTimeBy(1_000)
+        assertEquals(1, immediateTaps)
+        assertEquals(0, taps)
+        assertEquals(0, undoneTaps)
+        compose.onNodeWithTag("surface").performTouchInput { click(center) }
+        compose.mainClock.advanceTimeBy(1_000)
+        assertEquals(2, immediateTaps)
+        assertEquals(0, taps)
+    }
+
+    @Test
+    fun doubleTapTakesTheImmediateAnswerBackAndSeeksOnce() {
+        playbackReady.value = true
+        answersAtOnce.value = true
+        setContent()
+        val surface = compose.onNodeWithTag("surface")
+        repeat(2) { surface.performTouchInput { doubleClick(Offset(width * 0.85f, centerY)) } }
+        compose.runOnIdle {
+            assertEquals(2, immediateTaps)
+            assertEquals(2, undoneTaps)
+            assertEquals(2, doubleTaps)
+            assertEquals(0, taps)
+        }
+    }
+
+    @Test
+    fun longPressesAndSwipesNeverCountAsAnImmediateTap() {
+        playbackReady.value = true
+        answersAtOnce.value = true
+        setContent()
+        val surface = compose.onNodeWithTag("surface")
+        surface.performTouchInput { longClick(center) }
+        surface.performTouchInput { swipe(center, Offset(width * 0.85f, centerY)) }
+        compose.runOnIdle {
+            assertEquals(1, speedBoosts)
+            assertEquals(0, immediateTaps)
+            assertEquals(0, taps)
+        }
     }
 }

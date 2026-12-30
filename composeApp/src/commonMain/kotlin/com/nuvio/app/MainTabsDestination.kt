@@ -182,7 +182,7 @@ internal fun MainTabsDestination(
                 drawable = Res.drawable.sidebar_library,
                 label = stringResource(Res.string.compose_nav_library),
             ),
-            if (isDesktop) {
+            if (!com.nuvio.app.isIos) {
                 FloatingNavigationItem(
                     selected = selectedTab == AppScreenTab.Playlists,
                     onClick = { onTabSelected(AppScreenTab.Playlists) },
@@ -192,7 +192,7 @@ internal fun MainTabsDestination(
             } else {
                 null
             },
-            if (isDesktop) FloatingNavigationItem(
+            if (!com.nuvio.app.isIos) FloatingNavigationItem(
                 selected = selectedTab == AppScreenTab.Friend,
                 onClick = { onTabSelected(AppScreenTab.Friend) },
                 icon = com.nuvio.app.nawflix.LoungeSeat,
@@ -244,6 +244,20 @@ internal fun MainTabsDestination(
                             icon = Res.drawable.sidebar_library,
                             contentDescription = stringResource(Res.string.compose_nav_library),
                         )
+                        if (!com.nuvio.app.isIos) {
+                            NavItem(
+                                selected = selectedTab == AppScreenTab.Playlists,
+                                onClick = { onTabSelected(AppScreenTab.Playlists) },
+                                icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                                contentDescription = "Playlists",
+                            )
+                            NavItem(
+                                selected = selectedTab == AppScreenTab.Friend,
+                                onClick = { onTabSelected(AppScreenTab.Friend) },
+                                icon = com.nuvio.app.nawflix.LoungeSeat,
+                                contentDescription = "Lounge",
+                            )
+                        }
                         NavItem(
                             selected = selectedTab == AppScreenTab.Settings,
                             onClick = { onTabSelected(AppScreenTab.Settings) },

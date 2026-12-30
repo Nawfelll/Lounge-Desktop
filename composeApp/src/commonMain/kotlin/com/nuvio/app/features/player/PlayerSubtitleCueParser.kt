@@ -212,7 +212,7 @@ object PlayerSubtitleCueParser {
         if (end - start <= 0) return null
         val body = normalizeCueText(
             parts[textIndex]
-                .replace(Regex("""\{[^}]*}"""), "")
+                .replace(Regex("""\{[^}]*\}"""), "")
                 .replace("\\N", "\n")
                 .replace("\\n", "\n")
                 .replace("\\h", " ")

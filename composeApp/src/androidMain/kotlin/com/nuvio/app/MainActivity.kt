@@ -87,6 +87,7 @@ open class MainActivity : AppCompatActivity() {
         AppIconPlatform.initialize(applicationContext)
         SentrySettingsStorage.initialize(applicationContext)
         SentryInitializer.start(application)
+        com.nuvio.app.nawflix.AndroidNawflixPlatform.initialize(applicationContext)
         super.onCreate(savedInstanceState)
         AutoSyncPreferencesAndroid.initialize(applicationContext) // AutoSync hook
         window.setBackgroundDrawableResource(R.color.nuvio_background)

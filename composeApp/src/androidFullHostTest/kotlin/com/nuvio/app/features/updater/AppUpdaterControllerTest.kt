@@ -35,7 +35,7 @@ class AppUpdaterControllerTest {
         context.getSharedPreferences("nuvio_updater", Context.MODE_PRIVATE).edit().clear().commit()
         context.applicationInfo.flags = context.applicationInfo.flags or ApplicationInfo.FLAG_DEBUGGABLE
         AndroidAppUpdaterPlatform.initialize(context)
-        preferences = UpdatePreferences("1.1.0")
+        preferences = UpdatePreferences("1.1.0", singleChannel = false)
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     }
 
@@ -124,6 +124,44 @@ class AppUpdaterControllerTest {
         preferences.setChannel(UpdateChannel.BETA)
 
         assertEquals(AppUpdaterUiState(updateChannel = UpdateChannel.BETA), controller.uiState.value)
+    }
+
+    @Test
+    fun returningToTheAppLooksAgainOnlyAfterSixHours() {
+        val context = RuntimeEnvironment.getApplication()
+        context.applicationInfo.flags = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE.inv()
+        var now = 1_000_000L
+        var checks = 0
+        val controller = AppUpdaterController(scope, preferences, { checks++; Result.success(update("999.0.0").takeIf { checks > 1 } ?: update("0.0.1")) }, { now })
+
+        controller.onReturn()
+        assertEquals(0, checks)
+        controller.ensureAutoCheckStarted()
+        now += RecheckAfterMs - 1
+        controller.onReturn()
+        assertEquals(1, checks)
+        now += 1
+        controller.onReturn()
+        assertEquals(2, checks)
+        assertTrue(controller.uiState.value.showDialog)
+        now += RecheckAfterMs
+        controller.onReturn()
+        assertEquals(2, checks)
+    }
+
+    @Test
+    fun onlyThePhoneFileOfALoungeReleaseIsOffered() {
+        fun release(vararg names: String) = """{"tag_name":"v3.0.7","name":"Lounge 3.0.7","assets":[${names.joinToString(",") {
+            """{"name":"$it","browser_download_url":"https://github.com/Nawfelll/Lounge-Desktop/releases/download/v3.0.7/$it"}"""
+        }}]}"""
+        fun select(body: String) = AppUpdaterRepository.selectUpdate(body, UpdateChannel.STABLE, emptyList(), AppUpdaterPlatform.assetSelector)
+
+        val setup = "Lounge-Installation-3.0.7-Windows-x64.exe"
+        assertEquals("Lounge-3.0.7-Android-Telephone.apk", select(release(setup, "Lounge-3.0.7-Android-TV.apk", "SHA256-Android-Telephone.txt", "Lounge-3.0.7-Android-Telephone.apk"))?.assetName)
+        assertNull(select(release(setup)))
+        assertNull(select(release("Lounge-3.0.7-Android-TV.apk")))
+        assertEquals("Nawfelll/Lounge-Desktop", AppUpdaterPlatform.releaseSource.run { "$owner/$repo" })
+        assertEquals(AppVersionConfig.DESKTOP_VERSION_NAME, AppUpdaterPlatform.currentVersionName)
     }
 
     private fun controller(fetch: suspend (UpdateChannel) -> Result<AppUpdate>) =

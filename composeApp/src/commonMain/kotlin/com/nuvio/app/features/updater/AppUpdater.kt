@@ -8,6 +8,7 @@ import com.nuvio.app.core.i18n.localizedByteUnit
 import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.downloads.DownloadStatus
 import com.nuvio.app.features.downloads.DownloadsRepository
+import com.nuvio.app.features.watchprogress.WatchProgressClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -42,6 +43,9 @@ object UpdateGate {
 internal const val RestartCountdownSeconds = 30
 private const val SaveBeforeRestartMs = 5_000L
 
+/** A phone keeps its applications open for days: the start alone would miss a release. */
+internal const val RecheckAfterMs = 6 * 60 * 60 * 1000L
+
 data class AppUpdate(
     val tag: String,
     val title: String,
@@ -72,11 +76,13 @@ class AppUpdaterController internal constructor(
     private val scope: CoroutineScope,
     private val preferences: UpdatePreferences = UpdatePreferences.shared,
     private val fetchUpdate: suspend (UpdateChannel) -> Result<AppUpdate> = AppUpdaterRepository::getLatestChannelUpdate,
+    private val now: () -> Long = WatchProgressClock::nowEpochMs,
 ) {
     private val _uiState = MutableStateFlow(AppUpdaterUiState(updateChannel = preferences.channel.value))
     val uiState: StateFlow<AppUpdaterUiState> = _uiState.asStateFlow()
 
     private var autoCheckStarted = false
+    private var lastCheckAt = 0L
     private var updateCheckJob: Job? = null
     private var downloadJob: Job? = null
     private var restartJob: Job? = null
@@ -108,6 +114,18 @@ class AppUpdaterController internal constructor(
         checkForUpdates(force = false, showNoUpdateFeedback = false)
     }
 
+    /** The phone application is in front again: finish an installation Android just allowed, or look for a new release. */
+    fun onReturn() {
+        if (!autoCheckStarted) return
+        val state = _uiState.value
+        if (state.showInstallPermissionDialog) {
+            if (AppUpdaterPlatform.canInstallDownloadedUpdate()) installDownloadedUpdate()
+            return
+        }
+        if (state.showDialog || state.isDownloading || state.isChecking || state.downloadedUpdatePath != null) return
+        if (now() - lastCheckAt >= RecheckAfterMs) checkForUpdates(force = false, showNoUpdateFeedback = false)
+    }
+
     fun checkForUpdates(force: Boolean, showNoUpdateFeedback: Boolean) {
         if (!AppFeaturePolicy.inAppUpdaterEnabled || !AppUpdaterPlatform.isSupported) {
             if (showNoUpdateFeedback) {
@@ -120,6 +138,7 @@ class AppUpdaterController internal constructor(
 
         if (_uiState.value.isDownloading) return
         updateCheckJob?.cancel()
+        lastCheckAt = now()
         val channel = preferences.channel.value
         updateCheckJob = scope.launch {
             _uiState.update { state ->

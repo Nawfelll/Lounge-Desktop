@@ -564,6 +564,25 @@ fun runtimeConfigBoolean(key: String, default: Boolean): Boolean =
         else -> default
     }
 
+// The phone shows the same Lounge space as the PC: these files are read from desktopMain, never copied into the repository.
+// The excluded ones need Windows or AWT; the phone has its own in androidMain (Phone*.kt).
+val phoneLoungeSources = tasks.register<Sync>("phoneLoungeSources") {
+    from("src/desktopMain/kotlin") {
+        include("com/nawflix/friend/*.kt")
+        exclude(
+            listOf(
+                "CinemaCopy", "FamilyPc", "FriendWriter", "GoogleAccess", "LoungeEntry", "LoungeInstallation",
+                "PcScreen", "ProfileImage", "ProfileVault", "RewindImage", "WebPlayback",
+            ).map { "com/nawflix/friend/$it.kt" },
+        )
+    }
+    into(layout.buildDirectory.dir("generated/phone-lounge/kotlin"))
+}
+val phoneLoungeResources = tasks.register<Sync>("phoneLoungeResources") {
+    from("src/desktopMain/resources") { include("friend/**") }
+    into(layout.buildDirectory.dir("generated/phone-lounge/resources"))
+}
+
 val generateRuntimeConfigs = tasks.register<GenerateRuntimeConfigsTask>("generateRuntimeConfigs") {
     outputDir.set(generatedRuntimeConfigDir)
     localPropertiesFile.set(rootProject.layout.projectDirectory.file("local.properties"))
@@ -1141,6 +1160,8 @@ kotlin {
         }
         androidMain {
             kotlin.srcDir(project.file(androidDistributionSourceDir))
+            kotlin.srcDir(phoneLoungeSources)
+            resources.srcDir(phoneLoungeResources)
             if (androidDistribution == "full") {
                 kotlin.srcDir(fullCommonSourceDir)
             }
